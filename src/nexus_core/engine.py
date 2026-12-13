@@ -110,7 +110,9 @@ class UELCore:
             verified=verified,
         )
         prior_states = tuple(
-            item.previous_state for item in self.memory.retrieve_recent(self.memory_window)
+            item.previous_state
+            for item in self.memory.retrieve_recent(self.memory_window)
+            if item.verified
         )
         review = score_experience(
             record,
