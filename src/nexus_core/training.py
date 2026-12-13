@@ -48,7 +48,11 @@ def _batch_tensors(
     # Strictly causal: each row sees only outcomes from earlier records.
     memory_rows: list[list[float]] = []
     prior: list[tuple[float, ...]] = []
+    active_episode: str | None = None
     for item in records:
+        if item.episode_id != active_episode:
+            prior = []
+            active_episode = item.episode_id
         recent = prior[-5:]
         if recent:
             summary = [sum(row[i] for row in recent) / len(recent) / 100.0
