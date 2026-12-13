@@ -39,7 +39,6 @@ def _make_episode(episode_id: str, *, seed: int, steps: int) -> tuple[Experience
             model_version="history-task-v1", verified=True,
             episode_id=episode_id, timestamp=f"{episode_id}-step-{index:04d}",
         ))
-        previous = observed
     return tuple(records)
 
 
