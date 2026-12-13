@@ -30,6 +30,7 @@ class Experience:
     model_version: str = "0.1.0"
     verified: bool = True
     timestamp: str = ""
+    episode_id: str = "default"
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "previous_state", _state(self.previous_state, "previous_state"))
