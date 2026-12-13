@@ -8,7 +8,7 @@ from nexus_core.model import UELTransitionModel
 from nexus_core.robustness import evaluate_robustness
 
 
-def _records(prefix: str, count_per_action: int = 4) -> list[Experience]:
+def _records(prefix: str, count_per_action: int = 5) -> list[Experience]:
     records = []
     actions = ("WATER", "WAIT", "MORE_LIGHT", "LESS_LIGHT")
     for action in actions:
