@@ -111,3 +111,10 @@ This is an early research implementation, not a validated new learning paradigm.
 - `src/nexus_core/consolidation.py` groups verified experiences by action and discretized prior-state bucket, then calculates mean residuals, dispersion, support and source provenance.
 - `tests/test_consolidation.py` covers verification filtering, support thresholds, grouping and invalid settings.
 - Consolidation produces reviewable candidates only; it does not auto-promote claims, delete episodes, or change model parameters. Its confidence score is a heuristic, not a calibrated probability.
+
+
+### Contradiction Resolution v1
+
+- `src/nexus_core/contradiction.py` groups incompatible claims and classifies verification/confidence disagreements for review.
+- `tests/test_contradiction.py` covers competing verified claims, verification mismatch, confidence gaps and non-conflicts.
+- The resolver never chooses a winner, changes claim status, removes evidence, or modifies model weights. See `docs/CONTRADICTION_RESOLUTION.md`.
