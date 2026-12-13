@@ -38,12 +38,14 @@ def compute_error_sampling_weights(
         baseline_model, training_experiences, device=device
     )
     raw = [(loss + epsilon) ** alpha for loss in losses]
+    if any(not math.isfinite(value) for value in raw):
+        raise ValueError("computed sampling weights are not finite")
     mean_raw = sum(raw) / len(raw)
-    bounded = [
+    if not math.isfinite(mean_raw) or mean_raw <= 0:
+        raise ValueError("computed sampling weight scale is invalid")
+    return tuple(
         min(max(value / mean_raw, min_weight), max_weight) for value in raw
-    ]
-    mean_bounded = sum(bounded) / len(bounded)
-    return tuple(value / mean_bounded for value in bounded)
+    )
 
 
 def build_prioritized_candidate(
