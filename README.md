@@ -19,6 +19,7 @@ Can coordinated state representation, event-conditioned prediction, evidence-lin
 - engine.py — integrated predict → observe → record → review loop.
 - training.py — training and held-out evaluation helpers with prior-episode memory summaries.
 - simulator.py — deterministic synthetic environment for controlled experiments.
+- experiment.py — reproducible episode splits and A/B/C/D model ablations.
 
 The current engine records and scores experiences. **EAM review does not automatically modify model parameters.** Candidate model updates must be trained and evaluated separately before any stable model is replaced.
 
@@ -50,6 +51,12 @@ Python 3.11 or newer:
 ```bash
 python -m pip install -e ".[training,dev]"
 pytest
+```
+
+Run the first ablation experiment with:
+
+```bash
+python -m nexus_core.run_experiment
 ```
 
 PyTorch is an optional training dependency and is not required to import the simulator, experience records, memory, or EAM scoring modules.
