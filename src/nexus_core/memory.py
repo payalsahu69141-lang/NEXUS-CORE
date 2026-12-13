@@ -35,7 +35,7 @@ class EpisodicMemory:
         return tuple(list(self._records)[-limit:])
 
     def summarize(self, limit: int = 5) -> MemorySummary:
-        records = self.retrieve_recent(limit)
+        records = tuple(record for record in self.retrieve_recent(limit) if record.verified)
         if not records:
             return MemorySummary((0.0,) * STATE_DIM, 0)
         means = tuple(
