@@ -125,3 +125,10 @@ This is an early research implementation, not a validated new learning paradigm.
 - `src/nexus_core/source_reliability.py` summarizes independently reviewed evidence outcomes using a Beta(1,1)-smoothed posterior mean and Wilson interval.
 - `tests/test_source_reliability.py` checks unreviewed exclusion, uncertainty, duplicate evidence rejection and source self-review rejection.
 - Scores are descriptive only; they are not automatically applied to claim confidence, source ranking, filtering or model training. See `docs/SOURCE_RELIABILITY.md`.
+
+
+### Temporal Knowledge Engine v1
+
+- `src/nexus_core/temporal_knowledge.py` stores immutable claims with separate recorded-at and valid-time fields, explicit supersession links, historical queries and point-in-time active views.
+- `tests/test_temporal_knowledge.py` covers validity windows, future-effective supersession, history preservation, duplicate IDs and timezone validation.
+- Supersession never deletes history or independently proves truth. See `docs/TEMPORAL_KNOWLEDGE.md`.
