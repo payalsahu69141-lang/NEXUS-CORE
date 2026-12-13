@@ -33,3 +33,11 @@ def test_observe_reports_when_bounded_review_queue_rejects_lower_priority_item()
     assert first_result.review_queued is True
     assert second_result.review_queued is False
     assert second_result.review_queue_size == 1
+
+
+def test_core_preserves_explicitly_supplied_empty_memory():
+    from nexus_core.memory import EpisodicMemory
+
+    memory = EpisodicMemory(capacity=7)
+    core = UELCore(UELTransitionModel(), memory=memory)
+    assert core.memory is memory
