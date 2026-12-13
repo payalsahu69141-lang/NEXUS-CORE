@@ -1,0 +1,119 @@
+"""Persistent, review-gated workflow for real-world weather experiments.
+
+This orchestration layer connects caller-supplied imports, append-only evidence
+and review stores, and the deterministic weather experiment runner. It never
+fetches remote data, automatically accepts evidence, or updates model weights.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Iterable
+
+from .evidence_ingestion import (
+    EvidenceRecord,
+    EvidenceReview,
+    parse_csv,
+    parse_jsonl,
+)
+from .open_meteo_adapter import parse_open_meteo_hourly
+from .weather_evidence_store import JsonlWeatherEvidenceStore
+from .weather_experiment import WeatherExperimentReport, run_weather_experiment
+from .weather_review_store import JsonlWeatherReviewStore
+
+
+class PersistentWeatherWorkflow:
+    """Coordinate persistent weather evidence, human reviews, and evaluation.
+
+    The two stores are local JSONL files and are intended for a single writer.
+    Keep both files together in backups. A review is an auditable human decision,
+    not independent proof that the underlying observation is true.
+    """
+
+    def __init__(
+        self,
+        evidence_path: str | Path,
+        review_path: str | Path,
+    ) -> None:
+        self.evidence_store = JsonlWeatherEvidenceStore(evidence_path)
+        self.review_path = Path(review_path)
+
+    def records(self) -> tuple[EvidenceRecord, ...]:
+        """Load all persisted evidence in insertion order."""
+        return self.evidence_store.read_all()
+
+    def reviews(self) -> tuple[EvidenceReview, ...]:
+        """Load review history after validating references against stored evidence."""
+        records = self.records()
+        store = JsonlWeatherReviewStore(
+            self.review_path,
+            known_evidence_ids=(item.evidence_id for item in records),
+        )
+        return store.read_all()
+
+    def import_records(self, records: Iterable[EvidenceRecord]) -> int:
+        """Persist normalized records without changing their pending status."""
+        return self.evidence_store.append_many(tuple(records))
+
+    def import_jsonl(self, payload: str) -> int:
+        """Parse and persist caller-supplied evidence JSONL."""
+        return self.import_records(parse_jsonl(payload))
+
+    def import_csv(self, payload: str) -> int:
+        """Parse and persist caller-supplied evidence CSV."""
+        return self.import_records(parse_csv(payload))
+
+    def import_open_meteo(
+        self,
+        payload: str,
+        *,
+        source_uri: str,
+        collected_at: str,
+    ) -> int:
+        """Persist a caller-supplied Open-Meteo archive JSON response.
+
+        No network request is made. Newly imported records remain pending.
+        """
+        records = parse_open_meteo_hourly(
+            payload,
+            source_uri=source_uri,
+            collected_at=collected_at,
+        )
+        return self.import_records(records)
+
+    def pending_records(self) -> tuple[EvidenceRecord, ...]:
+        """Return records with no human review event yet."""
+        latest: dict[str, EvidenceReview] = {}
+        for event in self.reviews():
+            latest[event.evidence_id] = event
+        return tuple(
+            record for record in self.records()
+            if record.evidence_id not in latest
+        )
+
+    def review_evidence(
+        self,
+        evidence_id: str,
+        *,
+        decision: str,
+        reviewer: str,
+        reviewed_at: str,
+        notes: str = "",
+    ) -> int:
+        """Append an explicit human review event for a stored evidence ID."""
+        records = self.records()
+        store = JsonlWeatherReviewStore(
+            self.review_path,
+            known_evidence_ids=(item.evidence_id for item in records),
+        )
+        event = EvidenceReview(
+            evidence_id=evidence_id,
+            decision=decision,  # validated by EvidenceReview
+            reviewer=reviewer,
+            reviewed_at=reviewed_at,
+            notes=notes,
+        )
+        return store.append(event)
+
+    def run_experiment(self) -> WeatherExperimentReport:
+        """Run the review-gated chronological baseline experiment."""
+        return run_weather_experiment(self.records(), self.reviews())
