@@ -36,7 +36,7 @@ def _episode(episode_id: str, *, seed: int, steps: int) -> list[Experience]:
         growth=rng.uniform(0.0, 30.0),
     )
     records: list[Experience] = []
-    for _ in range(steps):
+    for step_index in range(steps):
         action = rng.choice(tuple(Action))
         next_state = step(state, action)
         # Persistence is a transparent reference prediction, not a learned model output.
@@ -50,6 +50,7 @@ def _episode(episode_id: str, *, seed: int, steps: int) -> list[Experience]:
                 model_version="simulator-reference",
                 verified=True,
                 episode_id=episode_id,
+                timestamp=f"{episode_id}-step-{step_index:04d}",
             )
         )
         state = next_state
