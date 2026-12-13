@@ -20,8 +20,8 @@ def test_reports_overall_action_and_dimension_errors():
         record("WAIT", (10, 20, 30), (10, 24, 27)),
     ])
     assert report.overall.count == 6
-    assert report.overall.mean_absolute_error == pytest.approx(1.5)
-    assert report.overall.mean_signed_error == pytest.approx(0.5)
+    assert report.overall.mean_absolute_error == pytest.approx(11 / 6)
+    assert report.overall.mean_signed_error == pytest.approx(1 / 6)
     assert report.by_action["WATER"].count == 3
     assert report.by_action["WATER"].mean_absolute_error == pytest.approx(4 / 3)
     assert report.by_dimension["state_1"].mean_absolute_error == pytest.approx(3.0)
