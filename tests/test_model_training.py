@@ -39,3 +39,12 @@ def test_training_returns_finite_epoch_losses():
     assert len(history) == 2
     assert all(torch.isfinite(torch.tensor(value)) for value in history)
     assert evaluate_model(model, records()) >= 0
+
+
+
+def test_training_rejects_unverified_experience():
+    unverified = records()[0]
+    from dataclasses import replace
+    model = UELTransitionModel()
+    with pytest.raises(ValueError, match="verified"):
+        train_model(model, [replace(unverified, verified=False)], epochs=1)
