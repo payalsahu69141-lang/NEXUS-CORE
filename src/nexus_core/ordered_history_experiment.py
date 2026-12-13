@@ -44,9 +44,16 @@ def run_ordered_history_experiment(
     # reconstruct the ordered prefix. Passing only the final row would erase
     # the history and accidentally turn the probe into a zero-history test.
     probe = tuple(x for x in data.test if x.episode_id in probe_ids)
-    probe_counts = {episode_id: sum(x.episode_id == episode_id for x in probe)
-                    for episode_id in probe_ids}
-    if any(count < 2 for count in probe_counts.values()):
+    expected_steps = {
+        episode_id: {f"{episode_id}-step-{index:02d}" for index in range(3)}
+        for episode_id in probe_ids
+    }
+    actual_steps = {
+        episode_id: {x.timestamp for x in probe if x.episode_id == episode_id}
+        for episode_id in probe_ids
+    }
+    if any(actual_steps[episode_id] != expected_steps[episode_id]
+           for episode_id in probe_ids):
         raise ValueError("each order-probe episode must contain its full ordered history")
 
     torch.manual_seed(seed)
