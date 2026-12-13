@@ -91,7 +91,7 @@ class TemporalKnowledgeBase:
         for item in visible:
             superseders = tuple(sorted(
                 other.evidence_id for other in visible
-                if item.evidence_id in other.supersedes
+                if item.evidence_id in other.supersedes and other.valid_from <= moment
             ))
             active = item.valid_from <= moment and (
                 item.valid_until is None or moment < item.valid_until
