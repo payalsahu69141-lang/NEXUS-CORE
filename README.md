@@ -20,6 +20,7 @@ Can coordinated state representation, event-conditioned prediction, evidence-lin
 - world_model.py — bounded multi-step rollouts and hypothetical scenario comparisons.
 - review_queue.py — bounded EAM priority queue for experiences awaiting review.
 - training.py — training and held-out evaluation helpers with prior-episode memory summaries.
+- training_orchestrator.py — end-to-end episode-safe run orchestration, validation-gated candidate evaluation, held-out test reporting, and dataset fingerprinting.
 - adaptation_pipeline.py — isolated candidate training and validation; baseline is preserved.
 - robustness.py — aggregate and per-action held-out regression gate.
 - multi_seed.py — repeated-seed candidate evaluation with no automatic selection or promotion.
