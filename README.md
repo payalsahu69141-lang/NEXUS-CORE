@@ -139,3 +139,12 @@ This is an early research implementation, not a validated new learning paradigm.
 - `src/nexus_core/contextual_reasoning.py` groups temporally active evidence into context-aware candidate hypotheses and exposes transparent heuristic scores.
 - `tests/test_contextual_reasoning.py` covers context matching, conflicting hypotheses, unverified evidence, supersession and invalid metadata.
 - The engine does not declare truth or automatically choose a winner. See `docs/CONTEXTUAL_REASONING.md`.
+
+
+### NEXUS Visual Engine (NVE) v1
+
+- `src/nexus_core/visualization.py` defines validated, renderer-independent visual explanations: diagrams, charts, timelines, and a preliminary 3D scene descriptor.
+- Narration steps can highlight and focus visual elements for synchronized voice explanations.
+- `tests/test_visualization.py` checks serialization, references, bounds, and invalid payloads.
+- `docs/NEXUS_VISUAL_ENGINE.md` documents the contract and its limits.
+- This milestone defines data only; it does not yet render a UI, generate holograms, capture device screens, or execute device actions.
