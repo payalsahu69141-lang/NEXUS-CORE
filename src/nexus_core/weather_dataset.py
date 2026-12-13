@@ -201,9 +201,8 @@ def build_weather_dataset(
         ))
 
     def times_for(name: str) -> tuple[str, ...]:
-        return tuple(timestamp.isoformat() for timestamp in dict.fromkeys(
-            step.observed_at for step in output[name]
-        ))
+        # WeatherStep stores canonical ISO-8601 strings, not datetime objects.
+        return tuple(dict.fromkeys(step.observed_at for step in output[name]))
 
     return WeatherDatasetSplits(
         training=tuple(output["training"]),

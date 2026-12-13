@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -43,23 +44,29 @@ def test_builds_hourly_examples_and_uses_chronological_splits():
 
 
 def test_pending_and_rejected_evidence_are_excluded():
-    records = [_record(i) for i in range(5)]
-    reviews = [_review(records[0], "accepted"), _review(records[1], "rejected")]
+    records = [_record(i) for i in range(6)]
+    reviews = [
+        _review(records[0], "accepted"),
+        _review(records[1], "rejected"),
+        _review(records[2], "accepted"),
+        _review(records[4], "accepted"),
+    ]
     result = build_weather_dataset(records, reviews)
-    assert result.excluded_pending == 3
+    assert result.excluded_pending == 2
     assert result.excluded_rejected == 1
-    assert result.total_examples == 1
+    assert result.total_examples == 3
 
 
 def test_latest_review_decision_controls_eligibility():
-    record = _record(0)
+    records = [_record(i) for i in range(4)]
     reviews = [
-        _review(record, "accepted"),
-        EvidenceReview(record.evidence_id, "rejected", "reviewer-2", "2025-01-04T00:00:00+00:00"),
+        _review(records[0], "accepted"),
+        EvidenceReview(records[0].evidence_id, "rejected", "reviewer-2", "2025-01-04T00:00:00+00:00"),
+        *[_review(item) for item in records[1:]],
     ]
-    result = build_weather_dataset([record], reviews)
+    result = build_weather_dataset(records, reviews)
     assert result.excluded_rejected == 1
-    assert result.total_examples == 0
+    assert result.total_examples == 3
 
 
 def test_missing_variables_are_explicit_not_imputed():
@@ -79,21 +86,20 @@ def test_rejects_wrong_units_invalid_ranges_and_duplicate_variables():
         build_weather_dataset([humidity], [_review(humidity)])
 
     duplicate_a = _record(0)
-    duplicate_b = _record(0, value="26")
+    duplicate_b = replace(_record(0, value="26"), evidence_id="e-duplicate")
     with pytest.raises(ValueError, match="duplicate variable"):
         build_weather_dataset([duplicate_a, duplicate_b], [_review(duplicate_a), _review(duplicate_b)])
 
 
 def test_rejects_timezone_naive_and_non_hourly_timestamps():
     record = _record(0)
-    naive = EvidenceRecord(
-        evidence_id="naive", subject=record.subject, relation=record.relation,
-        value=record.value, unit=record.unit, source_name=record.source_name,
-        source_uri=record.source_uri, collected_at=record.collected_at,
-        observed_at="2025-01-01T00:00:00", content_sha256="b" * 64,
-    )
-    with pytest.raises(ValueError, match="timezone-aware"):
-        build_weather_dataset([naive], [_review(naive)])
+    with pytest.raises(ValueError, match="must include a timezone"):
+        EvidenceRecord(
+            evidence_id="naive", subject=record.subject, relation=record.relation,
+            value=record.value, unit=record.unit, source_name=record.source_name,
+            source_uri=record.source_uri, collected_at=record.collected_at,
+            observed_at="2025-01-01T00:00:00", content_sha256="b" * 64,
+        )
 
     off_hour = EvidenceRecord(
         evidence_id="off-hour", subject=record.subject, relation=record.relation,
