@@ -10,17 +10,29 @@ NEXUS-CORE explores a testable architecture for agents that learn from structure
 
 Can coordinated state representation, event-conditioned prediction, evidence-linked memory, and prediction-error-guided review improve generalization to unseen conditions compared with simpler baselines?
 
+## Implemented research components
+
+- experience.py — typed transition records; predictions and observations remain distinct.
+- model.py — PyTorch event-conditioned state-transition predictor.
+- memory.py — bounded episodic memory with deterministic retrieval and summary.
+- eam.py — prediction-error, novelty, and explicit evidence-conflict review signals.
+- engine.py — integrated predict → observe → record → review loop.
+- training.py — training and held-out evaluation helpers with prior-episode memory summaries.
+- simulator.py — deterministic synthetic environment for controlled experiments.
+
+The current engine records and scores experiences. **EAM review does not automatically modify model parameters.** Candidate model updates must be trained and evaluated separately before any stable model is replaced.
+
 ## First experiment
 
 Experiment 001 uses a synthetic plant-like environment with soil moisture, light, and an abstract growth score. It is a controlled software testbed, **not a scientifically accurate biological model**.
 
 ## Repository map
 
-- `docs/ARCHITECTURE.md` — system architecture and boundaries.
-- `docs/EAM_DESIGN.md` — experience records and review signals.
-- `docs/RESEARCH_ROADMAP.md` — hypotheses, baselines, and metrics.
-- `src/nexus_core/simulator.py` — deterministic toy environment.
-- `tests/` — simulator tests.
+- docs/ARCHITECTURE.md — system architecture and boundaries.
+- docs/EAM_DESIGN.md — experience records and review signals.
+- docs/RESEARCH_ROADMAP.md — hypotheses, baselines, and metrics.
+- src/nexus_core/ — research implementation.
+- tests/ — unit tests for simulator, experience, memory, EAM, model, and engine.
 
 ## Principles
 
@@ -36,10 +48,12 @@ Experiment 001 uses a synthetic plant-like environment with soil moisture, light
 Python 3.11 or newer:
 
 ```bash
-python -m pip install -e ".[dev]"
+python -m pip install -e ".[training,dev]"
 pytest
 ```
 
+PyTorch is an optional training dependency and is not required to import the simulator, experience records, memory, or EAM scoring modules.
+
 ## Current scope
 
-This is an initial research scaffold. It does not yet contain a trained model, validated learning mechanism, production agent, or autonomous device/computer control.
+This is an early research implementation, not a validated new learning paradigm. The model has not yet been trained on a substantial dataset or benchmarked against baselines. It does not provide general intelligence, production autonomy, or uncontrolled device/computer control.
