@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
+import math
 from typing import Sequence
 
 STATE_DIM = 3
@@ -12,7 +13,7 @@ def _state(values: Sequence[float], field: str) -> tuple[float, ...]:
     result = tuple(float(v) for v in values)
     if len(result) != STATE_DIM:
         raise ValueError(f"{field} must contain exactly {STATE_DIM} values")
-    if any(not 0.0 <= value <= 100.0 for value in result):
+    if any(not math.isfinite(value) or not 0.0 <= value <= 100.0 for value in result):
         raise ValueError(f"{field} values must be between 0 and 100")
     return result
 
@@ -36,7 +37,10 @@ class Experience:
         object.__setattr__(self, "previous_state", _state(self.previous_state, "previous_state"))
         object.__setattr__(self, "predicted_state", _state(self.predicted_state, "predicted_state"))
         object.__setattr__(self, "observed_state", _state(self.observed_state, "observed_state"))
-        object.__setattr__(self, "context", tuple(float(v) for v in self.context))
+        context = tuple(float(v) for v in self.context)
+        if any(not math.isfinite(value) for value in context):
+            raise ValueError("context values must be finite")
+        object.__setattr__(self, "context", context)
         if not self.action:
             raise ValueError("action must be a non-empty string")
         if not self.timestamp:
