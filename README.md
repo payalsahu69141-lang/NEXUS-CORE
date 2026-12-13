@@ -84,3 +84,9 @@ This is an early research implementation, not a validated new learning paradigm.
 - `src/nexus_core/training.py`: exposes per-example losses and optional weighted sampling; uniform sampling remains the default.
 - `tests/test_adaptive_sampling.py`: checks weighting, verification, split isolation, and baseline immutability.
 - `docs/ADAPTIVE_PREDICTION_RESEARCH.md`: records the experiment protocol and limitations.
+
+### Adaptive learning evaluation
+
+- `src/nexus_core/adaptive_evaluation.py`: paired-seed comparison of uniform and error-prioritized candidate training using identical episode splits.
+- `tests/test_adaptive_evaluation.py`: checks paired reports, split leakage rejection, and baseline immutability.
+- `docs/ADAPTIVE_LEARNING_EVALUATION.md`: documents the evaluation protocol and holdout limitations.
