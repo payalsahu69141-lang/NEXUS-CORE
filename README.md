@@ -26,45 +26,31 @@ Can coordinated state representation, event-conditioned prediction, evidence-lin
 - knowledge.py and causal.py — evidence-linked claims and matched intervention estimates.
 - error_analysis.py — descriptive residual metrics overall, by action, and by state dimension.
 - history_task.py and memory_generalization.py — synthetic within-episode history task and memory/no-memory ablation.
-- sequential_task.py and retention.py — sequential task benchmark and rehearsal/replay retention comparison.
+- sequential_task.py and retention.py — sequential learning and rehearsal/replay retention comparison.
 - consolidation.py — provenance-preserving pattern candidates from repeated verified experiences.
-- sequence_model.py and sequence_training.py — GRU-based ordered-history predictor and its training/evaluation functions.
-- ordered_history_task.py and ordered_history_experiment.py — synthetic order-sensitive comparison against the mean-memory baseline.
+- sequence_model.py and sequence_training.py — GRU-based ordered-history predictor and training/evaluation.
+- ordered_history_task.py and ordered_history_experiment.py — synthetic order-sensitive comparison against mean-memory baseline.
+- ordered_history_multiseed.py — paired recurrent-vs-mean-memory evaluation across multiple seeds.
 - simulator.py — deterministic synthetic environment for controlled experiments.
 - experiment.py — reproducible episode splits and A/B/C/D model ablations.
 
-The current engine records and scores experiences, then places review candidates in a bounded priority queue. **EAM review does not automatically modify model parameters.** Candidate updates are trained separately, then evaluated through validation and held-out robustness gates. Multi-seed evaluation reports consistency but never promotes a candidate. World Model rollouts are hypothetical predictions; errors may compound over longer horizons.
+## Research safeguards
+
+EAM review does not automatically modify model parameters. Candidate updates are trained separately and evaluated before any human-approved promotion. Synthetic experiments are diagnostic only and do not establish general intelligence. Future real-world tools must use least privilege, explicit permission, audit logs, and human confirmation for consequential actions.
 
 ## First experiment
 
-Experiment 001 uses a synthetic plant-like environment with soil moisture, light, and an abstract growth score. It is a controlled software testbed, **not a scientifically accurate biological model**.
+Experiment 001 uses a synthetic plant-like environment with soil moisture, light, and an abstract growth score. It is a controlled software testbed, not a scientifically accurate biological model.
 
 ## Repository map
 
-- docs/ARCHITECTURE.md — system architecture and boundaries.
+- docs/ARCHITECTURE.md — system architecture.
 - docs/EAM_DESIGN.md — experience records and review signals.
 - docs/RESEARCH_ROADMAP.md — hypotheses, baselines, and metrics.
-- docs/WORLD_MODEL.md — predictive rollouts and scenario-comparison limits.
-- docs/REVIEW_QUEUE.md — EAM review queue and capacity behavior.
-- docs/CONTROLLED_ADAPTATION_PIPELINE.md — isolated candidate training.
-- docs/ROBUSTNESS_GATE.md — held-out aggregate and per-action checks.
-- docs/MULTI_SEED_EVALUATION.md — repeated-seed evaluation and limitations.
-- docs/PREDICTION_ERROR_ANALYSIS.md — residual metrics and interpretation limits.
-- docs/MEMORY_GENERALIZATION.md — within-episode memory experiment and limitations.
-- docs/SEQUENTIAL_RETENTION.md — sequential learning, forgetting metrics and replay baseline.
-- docs/MEMORY_CONSOLIDATION.md — evidence thresholds, confidence limits and provenance rules.
-- docs/ORDERED_HISTORY_EXPERIMENT.md — recurrent ordered-history task and comparison limits.
+- docs/ORDERED_HISTORY_EXPERIMENT.md — recurrent ordered-history task and limitations.
+- docs/ORDERED_HISTORY_MULTI_SEED.md — paired repeated-seed protocol and limitations.
 - src/nexus_core/ — research implementation.
 - tests/ — unit and research-pipeline tests.
-
-## Principles
-
-1. Separate observations, simulator ground truth, learned representations, and memory.
-2. Test causal claims with controlled interventions, not passive correlation alone.
-3. Preserve provenance, confidence, contradictions, and version history.
-4. Compare against simple baselines on held-out conditions.
-5. Evaluate candidate updates in isolation and preserve rollback.
-6. Future real-world tools must use least privilege, explicit permission, audit logs, and human confirmation for consequential actions.
 
 ## Quick start
 
@@ -75,48 +61,6 @@ python -m pip install -e ".[training,dev]"
 pytest
 ```
 
-Run the first ablation experiment with:
-
-```bash
-python -m nexus_core.run_experiment
-```
-
-PyTorch is an optional training dependency and is not required to import the simulator, experience records, memory, or EAM scoring modules.
-
 ## Current scope
 
-This is an early research implementation, not a validated new learning paradigm. The model has not yet been trained on a substantial real-world dataset or benchmarked against established baselines. It does not provide general intelligence, production autonomy, or uncontrolled device/computer control.
-
-### Adaptive prediction research
-
-- `src/nexus_core/adaptive_sampling.py`: computes bounded error-prioritized sampling weights from verified training experiences only and builds an isolated candidate.
-- `src/nexus_core/training.py`: exposes per-example losses and optional weighted sampling; uniform sampling remains the default.
-- `tests/test_adaptive_sampling.py`: checks weighting, verification, split isolation, and baseline immutability.
-- `docs/ADAPTIVE_PREDICTION_RESEARCH.md`: records the experiment protocol and limitations.
-
-### Adaptive learning evaluation
-
-- `src/nexus_core/adaptive_evaluation.py`: paired-seed comparison of uniform and error-prioritized candidate training using identical episode splits.
-- `tests/test_adaptive_evaluation.py`: checks paired reports, split leakage rejection, and baseline immutability.
-- `docs/ADAPTIVE_LEARNING_EVALUATION.md`: documents the evaluation protocol and holdout limitations.
-
-### UEL Memory Generalization v1
-
-- `src/nexus_core/history_task.py`: generates an episode-disjoint synthetic task where later outcomes depend on an earlier observation.
-- `src/nexus_core/memory_generalization.py`: compares memory-disabled and memory-enabled predictors on the same train/validation/test splits.
-- `tests/test_history_task.py` and `tests/test_memory_generalization.py`: check determinism, split isolation, episode ordering and metric reporting.
-- This milestone tests short within-episode history, not long-term cross-session memory or catastrophic forgetting.
-
-### Sequential Learning & Retention v1
-
-- `src/nexus_core/sequential_task.py`: creates two synthetic tasks with separated input domains and episode-disjoint train/test data.
-- `src/nexus_core/retention.py`: compares Task A → Task B fine-tuning with a Task A rehearsal/replay baseline.
-- `tests/test_sequential_task.py` and `tests/test_retention.py`: validate deterministic data, split isolation and metric reporting.
-- Episodic summary input is disabled in this benchmark to isolate parameter retention. This is a small synthetic diagnostic, not a full continual-learning benchmark.
-
-### Ordered History / Recurrent Memory v1
-
-- `src/nexus_core/sequence_model.py`: GRU encoder for ordered observation histories.
-- `src/nexus_core/sequence_training.py`: sequence preparation, training and evaluation.
-- `src/nexus_core/ordered_history_experiment.py`: compares recurrent memory with arithmetic-mean memory and reports validation/test metrics.
-- The order probe preserves full episode histories. This is a narrow synthetic diagnostic, not a broad reasoning benchmark.
+This is an early research implementation, not a validated new learning paradigm. The model has not been trained on a substantial real-world dataset or benchmarked against established large-scale baselines. It does not provide general intelligence or production autonomy.
