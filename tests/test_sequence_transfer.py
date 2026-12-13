@@ -50,14 +50,14 @@ def test_transfer_experiment_reports_finite_final_step_metrics():
     report = run_sequence_transfer_experiment(
         data, seed=31, epochs=2, batch_size=16, hidden_dim=16
     )
-    values = (
+    mse_values = (
         report.mean_memory_validation_final_mse,
         report.recurrent_validation_final_mse,
         report.mean_memory_test_final_mse,
         report.recurrent_test_final_mse,
-        report.test_mse_difference,
     )
-    assert all(math.isfinite(value) and value >= 0 for value in values)
+    assert all(math.isfinite(value) and value >= 0 for value in mse_values)
+    assert math.isfinite(report.test_mse_difference)
     assert report.validation_episodes == 6
     assert report.test_episodes == 6
 
