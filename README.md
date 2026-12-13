@@ -24,6 +24,7 @@ Can coordinated state representation, event-conditioned prediction, evidence-lin
 - robustness.py — aggregate and per-action held-out regression gate.
 - multi_seed.py — repeated-seed candidate evaluation with no automatic selection or promotion.
 - knowledge.py and causal.py — evidence-linked claims and matched intervention estimates.
+- error_analysis.py — descriptive residual metrics overall, by action, and by state dimension.
 - simulator.py — deterministic synthetic environment for controlled experiments.
 - experiment.py — reproducible episode splits and A/B/C/D model ablations.
 
@@ -43,6 +44,7 @@ Experiment 001 uses a synthetic plant-like environment with soil moisture, light
 - docs/CONTROLLED_ADAPTATION_PIPELINE.md — isolated candidate training.
 - docs/ROBUSTNESS_GATE.md — held-out aggregate and per-action checks.
 - docs/MULTI_SEED_EVALUATION.md — repeated-seed evaluation and limitations.
+- docs/PREDICTION_ERROR_ANALYSIS.md — residual metrics and interpretation limits.
 - src/nexus_core/ — research implementation.
 - tests/ — unit and research-pipeline tests.
 
