@@ -15,6 +15,7 @@ from .eam import ReviewSignals, score_experience
 from .experience import Experience, STATE_DIM
 from .memory import EpisodicMemory
 from .model import UELTransitionModel
+from .review_queue import EAMReviewQueue
 
 
 @dataclass(frozen=True)
@@ -30,13 +31,15 @@ class ObservationResult:
     experience: Experience
     review: ReviewSignals
     memory_size: int
+    review_queue_size: int
+    review_queued: bool
 
 
 class UELCore:
     """A controlled observe/predict/verify loop around the transition model.
 
-    Calling observe records evidence and returns an EAM review score. It does
-    not train, mutate model parameters, or deploy a new model automatically.
+    Calling observe records evidence and queues a review item. It does not
+    train, mutate model parameters, or deploy a new model automatically.
     """
 
     def __init__(
@@ -44,6 +47,7 @@ class UELCore:
         model: UELTransitionModel,
         *,
         memory: EpisodicMemory | None = None,
+        review_queue: EAMReviewQueue | None = None,
         memory_window: int = 5,
         device: str = "cpu",
     ) -> None:
@@ -53,6 +57,7 @@ class UELCore:
             raise ValueError("memory_window must be at least 1")
         self.model = model
         self.memory = memory or EpisodicMemory()
+        self.review_queue = review_queue or EAMReviewQueue()
         self.memory_window = memory_window
         self.device = torch.device(device)
         self.model.to(self.device)
@@ -120,4 +125,7 @@ class UELCore:
             evidence_conflict=evidence_conflict,
         )
         self.memory.add(record)
-        return ObservationResult(record, review, len(self.memory))
+        queued = self.review_queue.add(record, review)
+        return ObservationResult(
+            record, review, len(self.memory), len(self.review_queue), queued
+        )
