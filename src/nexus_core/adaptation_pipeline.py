@@ -50,6 +50,7 @@ def build_candidate(
     device: str = "cpu",
     min_verified_examples: int = 20,
     min_relative_improvement: float = 0.01,
+    sampling_weights: Sequence[float] | None = None,
 ) -> CandidateBuildResult:
     """Train an isolated candidate; do not mutate, promote, or deploy baseline."""
     _validate_splits(training_experiences, validation_experiences)
@@ -59,6 +60,7 @@ def build_candidate(
     history = train_model(
         candidate, training_experiences, epochs=epochs, batch_size=batch_size,
         learning_rate=learning_rate, seed=seed, device=device,
+        sampling_weights=sampling_weights,
     )
     candidate_mse = evaluate_model(candidate, validation_experiences, device=device)
     decision = evaluate_candidate(
