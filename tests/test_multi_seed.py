@@ -34,7 +34,7 @@ def _run(**overrides):
         seeds=(1, 2),
         epochs=1,
         batch_size=8,
-        min_relative_improvement=2.0,
+        min_verified_examples=21,
     )
     args.update(overrides)
     return baseline, evaluate_multiple_seeds(**args)
