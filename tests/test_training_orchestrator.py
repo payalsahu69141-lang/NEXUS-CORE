@@ -1,6 +1,7 @@
 import torch
 
 from nexus_core.experience import Experience
+from nexus_core.experiment_registry import JsonlExperimentRegistry
 from nexus_core.model import UELTransitionModel
 from nexus_core.training_orchestrator import (
     TrainingRunConfig,
@@ -93,3 +94,23 @@ def test_report_does_not_automatically_promote_candidate():
     )
     assert report.candidate_result.candidate_model is not None
     assert not hasattr(report, "promote")
+
+
+def test_registry_write_requires_explicit_opt_in_and_records_completed_run(tmp_path):
+    registry = JsonlExperimentRegistry(tmp_path / "experiments.jsonl")
+    report = run_training_orchestration(
+        UELTransitionModel(hidden_dim=16),
+        _episodes(),
+        config=TrainingRunConfig(seed=23, epochs=1, min_verified_examples=1),
+        experiment_registry=registry,
+    )
+
+    records = registry.read_all()
+    assert len(records) == 1
+    record = records[0]
+    assert record.dataset_fingerprint == report.dataset_fingerprint
+    assert record.seed == report.config.seed
+    assert record.example_counts["training"] == report.training_examples
+    assert record.metrics["baseline_test_mse"] == report.baseline_test_mse
+    assert record.metrics["candidate_test_mse"] == report.candidate_test_mse
+    assert record.eligible_for_staging == report.eligible_for_staging

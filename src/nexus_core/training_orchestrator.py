@@ -9,6 +9,7 @@ from typing import Sequence
 from .adaptation_pipeline import CandidateBuildResult, build_candidate
 from .data_pipeline import ExperienceSplits, prepare_experience_splits
 from .experience import Experience
+from .experiment_registry import ExperimentRunRecord, JsonlExperimentRegistry
 from .model import UELTransitionModel
 from .training import evaluate_model
 
@@ -76,12 +77,14 @@ def run_training_orchestration(
     experiences: Sequence[Experience],
     *,
     config: TrainingRunConfig | None = None,
+    experiment_registry: JsonlExperimentRegistry | None = None,
 ) -> TrainingRunReport:
-    """Split episodes, train an isolated candidate, then evaluate the test set.
+    """Run a leakage-aware candidate experiment and optionally record its metadata.
 
-    Validation metrics determine candidate eligibility. The held-out test set is
-    not used for training or candidate selection and is evaluated only after the
-    validation decision has been made. No promotion or deployment is performed.
+    Passing an experiment_registry explicitly opts in to a durable append-only
+    metadata write after all training and held-out evaluation stages succeed.
+    With no registry, this function performs no filesystem writes. No promotion
+    or deployment is performed in either mode.
     """
     settings = config or TrainingRunConfig()
     splits: ExperienceSplits = prepare_experience_splits(
@@ -112,7 +115,7 @@ def run_training_orchestration(
         candidate_result.candidate_model, splits.test, device=settings.device
     )
 
-    return TrainingRunReport(
+    report = TrainingRunReport(
         candidate_result=candidate_result,
         baseline_test_mse=baseline_test_mse,
         candidate_test_mse=candidate_test_mse,
@@ -126,3 +129,10 @@ def run_training_orchestration(
         dataset_fingerprint=_fingerprint(experiences),
         config=settings,
     )
+
+    # Persistence is opt-in and occurs only after the complete report exists.
+    if experiment_registry is not None:
+        record = ExperimentRunRecord.from_training_report(report)
+        experiment_registry.append(record)
+
+    return report
