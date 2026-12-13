@@ -56,8 +56,8 @@ class UELCore:
         if memory_window < 1:
             raise ValueError("memory_window must be at least 1")
         self.model = model
-        self.memory = memory or EpisodicMemory()
-        self.review_queue = review_queue or EAMReviewQueue()
+        self.memory = memory if memory is not None else EpisodicMemory()
+        self.review_queue = review_queue if review_queue is not None else EAMReviewQueue()
         self.memory_window = memory_window
         self.device = torch.device(device)
         self.model.to(self.device)
