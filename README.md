@@ -118,3 +118,10 @@ This is an early research implementation, not a validated new learning paradigm.
 - `src/nexus_core/contradiction.py` groups incompatible claims and classifies verification/confidence disagreements for review.
 - `tests/test_contradiction.py` covers competing verified claims, verification mismatch, confidence gaps and non-conflicts.
 - The resolver never chooses a winner, changes claim status, removes evidence, or modifies model weights. See `docs/CONTRADICTION_RESOLUTION.md`.
+
+
+### Source Reliability Engine v1
+
+- `src/nexus_core/source_reliability.py` summarizes independently reviewed evidence outcomes using a Beta(1,1)-smoothed posterior mean and Wilson interval.
+- `tests/test_source_reliability.py` checks unreviewed exclusion, uncertainty, duplicate evidence rejection and source self-review rejection.
+- Scores are descriptive only; they are not automatically applied to claim confidence, source ranking, filtering or model training. See `docs/SOURCE_RELIABILITY.md`.
