@@ -82,3 +82,27 @@ def evaluate_sequence_model(model:UELSequenceModel,experiences:Sequence[Experien
     target_device=torch.device(device);model.to(target_device)
     parts=_prepare(model,experiences,target_device);model.eval()
     return float(nn.functional.mse_loss(_predict(model,parts),parts[5]).item())
+
+
+@torch.no_grad()
+def evaluate_sequence_model_episode_ends(
+    model: UELSequenceModel,
+    experiences: Sequence[Experience],
+    *,
+    device: str = "cpu",
+) -> float:
+    """Evaluate only the final transition of each contiguous episode."""
+    target_device = torch.device(device)
+    model.to(target_device)
+    parts = _prepare(model, experiences, target_device)
+    final_indices = [
+        index for index, item in enumerate(experiences)
+        if index == len(experiences) - 1
+        or experiences[index + 1].episode_id != item.episode_id
+    ]
+    if not final_indices:
+        raise ValueError("at least one complete episode is required")
+    index = torch.tensor(final_indices, dtype=torch.long, device=target_device)
+    model.eval()
+    predictions = _predict(model, parts)
+    return float(nn.functional.mse_loss(predictions[index], parts[5][index]).item())
