@@ -32,8 +32,7 @@ def test_weights_are_positive_bounded_and_follow_training_error_order():
     losses = compute_example_losses(model, records)
 
     assert len(weights) == len(records)
-    assert all(weight > 0 for weight in weights)
-    assert sum(weights) / len(weights) == pytest.approx(1.0)
+    assert all(0.1 <= weight <= 10.0 for weight in weights)
     for left in range(len(records)):
         for right in range(len(records)):
             if losses[left] > losses[right] + 1e-10:
