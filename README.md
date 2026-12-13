@@ -20,10 +20,14 @@ Can coordinated state representation, event-conditioned prediction, evidence-lin
 - world_model.py — bounded multi-step rollouts and hypothetical scenario comparisons.
 - review_queue.py — bounded EAM priority queue for experiences awaiting review.
 - training.py — training and held-out evaluation helpers with prior-episode memory summaries.
+- adaptation_pipeline.py — isolated candidate training and validation; baseline is preserved.
+- robustness.py — aggregate and per-action held-out regression gate.
+- multi_seed.py — repeated-seed candidate evaluation with no automatic selection or promotion.
+- knowledge.py and causal.py — evidence-linked claims and matched intervention estimates.
 - simulator.py — deterministic synthetic environment for controlled experiments.
 - experiment.py — reproducible episode splits and A/B/C/D model ablations.
 
-The current engine records and scores experiences, then places review candidates in a bounded priority queue. **EAM review does not automatically modify model parameters.** Candidate model updates must be trained and evaluated separately before any stable model is replaced. World Model rollouts are hypothetical predictions; errors may compound over longer horizons.
+The current engine records and scores experiences, then places review candidates in a bounded priority queue. **EAM review does not automatically modify model parameters.** Candidate updates are trained separately, then evaluated through validation and held-out robustness gates. Multi-seed evaluation reports consistency but never promotes a candidate. World Model rollouts are hypothetical predictions; errors may compound over longer horizons.
 
 ## First experiment
 
@@ -36,8 +40,11 @@ Experiment 001 uses a synthetic plant-like environment with soil moisture, light
 - docs/RESEARCH_ROADMAP.md — hypotheses, baselines, and metrics.
 - docs/WORLD_MODEL.md — predictive rollouts and scenario-comparison limits.
 - docs/REVIEW_QUEUE.md — EAM review queue and capacity behavior.
+- docs/CONTROLLED_ADAPTATION_PIPELINE.md — isolated candidate training.
+- docs/ROBUSTNESS_GATE.md — held-out aggregate and per-action checks.
+- docs/MULTI_SEED_EVALUATION.md — repeated-seed evaluation and limitations.
 - src/nexus_core/ — research implementation.
-- tests/ — unit tests for simulator, experience, memory, EAM, model, and engine.
+- tests/ — unit and research-pipeline tests.
 
 ## Principles
 
@@ -45,7 +52,7 @@ Experiment 001 uses a synthetic plant-like environment with soil moisture, light
 2. Test causal claims with controlled interventions, not passive correlation alone.
 3. Preserve provenance, confidence, contradictions, and version history.
 4. Compare against simple baselines on held-out conditions.
-5. Evaluate candidate updates in a sandbox and preserve rollback.
+5. Evaluate candidate updates in isolation and preserve rollback.
 6. Future real-world tools must use least privilege, explicit permission, audit logs, and human confirmation for consequential actions.
 
 ## Quick start
@@ -67,4 +74,4 @@ PyTorch is an optional training dependency and is not required to import the sim
 
 ## Current scope
 
-This is an early research implementation, not a validated new learning paradigm. The model has not yet been trained on a substantial dataset or benchmarked against baselines. It does not provide general intelligence, production autonomy, or uncontrolled device/computer control.
+This is an early research implementation, not a validated new learning paradigm. The model has not yet been trained on a substantial real-world dataset or benchmarked against established baselines. It does not provide general intelligence, production autonomy, or uncontrolled device/computer control.
