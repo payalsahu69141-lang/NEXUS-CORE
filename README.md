@@ -30,7 +30,7 @@ Can coordinated state representation, event-conditioned prediction, evidence-lin
 - consolidation.py — provenance-preserving pattern candidates from repeated verified experiences.
 - sequence_model.py and sequence_training.py — GRU-based ordered-history predictor and training/evaluation.
 - ordered_history_task.py and ordered_history_experiment.py — synthetic order-sensitive comparison against mean-memory baseline.
-- ordered_history_multiseed.py — paired recurrent-vs-mean-memory evaluation across multiple seeds.\n- sequence_generalization_task.py and sequence_generalization_experiment.py — short-delay training versus held-out longer-delay sequence evaluation.
+- ordered_history_multiseed.py — paired recurrent-vs-mean-memory evaluation across multiple seeds.\n- sequence_generalization_task.py and sequence_generalization_experiment.py — short-delay training versus held-out longer-delay sequence evaluation.\n- sequence_generalization_multiseed.py — paired repeated-seed evaluation for the delayed-sequence task.
 - simulator.py — deterministic synthetic environment for controlled experiments.
 - experiment.py — reproducible episode splits and A/B/C/D model ablations.
 
@@ -48,7 +48,7 @@ Experiment 001 uses a synthetic plant-like environment with soil moisture, light
 - docs/EAM_DESIGN.md — experience records and review signals.
 - docs/RESEARCH_ROADMAP.md — hypotheses, baselines, and metrics.
 - docs/ORDERED_HISTORY_EXPERIMENT.md — recurrent ordered-history task and limitations.
-- docs/ORDERED_HISTORY_MULTI_SEED.md — paired repeated-seed protocol and limitations.\n- docs/SEQUENCE_GENERALIZATION.md — delayed-sequence generalization protocol and limitations.
+- docs/ORDERED_HISTORY_MULTI_SEED.md — paired repeated-seed protocol and limitations.\n- docs/SEQUENCE_GENERALIZATION.md — delayed-sequence generalization protocol and limitations.\n- docs/SEQUENCE_GENERALIZATION_MULTI_SEED.md — repeated-seed protocol and interpretation limits.
 - src/nexus_core/ — research implementation.
 - tests/ — unit and research-pipeline tests.
 
