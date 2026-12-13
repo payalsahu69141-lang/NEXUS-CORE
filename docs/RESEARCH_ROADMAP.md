@@ -31,7 +31,7 @@ Here \(W_t\), \(U_t\), and \(D_t\) indicate watering, increasing light, and decr
 - **A:** basic state predictor.
 - **B:** predictor plus rolling episodic memory.
 - **C:** predictor plus memory and explicit event representation.
-- **D:** full EAM review/adaptation loop.
+- **D:** state + event + episodic-memory predictor (combined UEL input ablation). EAM-guided candidate adaptation is a separate follow-up experiment and is not measured by this A/B/C/D run.
 
 Use identical episode splits and comparable compute. Split by episode/source rather than adjacent rows to reduce leakage.
 
