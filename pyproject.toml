@@ -11,7 +11,7 @@ dependencies = []
 
 [project.optional-dependencies]
 training = ["torch>=2.3"]
-dev = ["pytest>=8.0"]
+app = ["fastapi>=0.110", "uvicorn[standard]>=0.27"]\ndev = ["pytest>=8.0", "fastapi>=0.110"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -19,3 +19,4 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+\n[tool.setuptools.package-data]\nnexus_core = ["web_static/*.html"]\n

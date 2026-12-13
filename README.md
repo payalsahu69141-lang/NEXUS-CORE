@@ -64,3 +64,4 @@ pytest
 ## Current scope
 
 This is an early research implementation, not a validated new learning paradigm. The model has not been trained on a substantial real-world dataset or benchmarked against established large-scale baselines. It does not provide general intelligence or production autonomy.
+\n\n## Mobile Test App\n\nA responsive FastAPI test console is available at `src/nexus_core/web_app.py`. See [docs/MOBILE_TEST_APP.md](docs/MOBILE_TEST_APP.md) for setup and test instructions. Install with `pip install -e ".[app,training]"` and run `uvicorn nexus_core.web_app:app --host 0.0.0.0 --port 8000`.\n

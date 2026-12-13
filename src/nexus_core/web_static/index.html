@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101522">
+<title>NEXUS-CORE | Mobile Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d30;--line:#293650;--muted:#9aa9c1;--text:#edf3ff;--accent:#7c9cff;--good:#6ed6ad;--bad:#ffb36b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1a2946 0,#0b1020 58%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:760px;margin:auto;padding:24px 16px 48px}.brand{display:flex;align-items:center;gap:12px}.mark{width:42px;height:42px;border:1px solid #5776c9;border-radius:14px;display:grid;place-items:center;color:#a9beff;font-weight:800;letter-spacing:-1px}.eyebrow{font-size:11px;letter-spacing:2px;color:#a9beff;font-weight:700}.sub{color:var(--muted);margin:4px 0 20px}.panel{background:linear-gradient(150deg,#18233a,#121a2b);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 12px 30px #0002}.panel h2{font-size:16px;margin:0 0 12px}.status{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:30px;padding:6px 10px;color:var(--muted);font-size:12px}.dot{width:7px;height:7px;border-radius:50%;background:#d59c50}.dot.on{background:var(--good)}button,select,input{font:inherit}button{border:0;border-radius:12px;background:var(--accent);color:#091127;font-weight:750;padding:12px 16px;min-height:46px;cursor:pointer}button:disabled{opacity:.5;cursor:wait}.secondary{background:#263652;color:var(--text);border:1px solid #3a4c6b}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}.field input,.field select{width:100%;background:#0e1627;color:var(--text);border:1px solid #34435f;border-radius:10px;padding:11px;min-width:0}.metricgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.metric{background:#0e1627;border:1px solid #2b3a55;border-radius:12px;padding:12px}.metric small{display:block;color:var(--muted);font-size:11px}.metric strong{display:block;font-size:22px;margin-top:4px;font-variant-numeric:tabular-nums}.note{font-size:12px;color:var(--muted)}.result{display:none}.result.show{display:block}.error{color:#ff9e9e}.good{color:var(--good)}.bar{height:7px;border-radius:9px;background:#283650;overflow:hidden;margin-top:9px}.bar i{display:block;height:100%;background:var(--accent);width:0}.history{font-size:12px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}.foot{color:#8191aa;font-size:11px;text-align:center;margin-top:24px}@media(max-width:440px){main{padding:18px 12px 36px}.panel{padding:15px}.grid{gap:7px}.field input{padding:10px}.metric strong{font-size:19px}}
+</style>
+</head>
+<body><main>
+<header>
+ <div class="brand"><div class="mark">NX</div><div><div class="eyebrow">NEXUS-CORE / RESEARCH LAB</div><div style="font-size:22px;font-weight:800;letter-spacing:-.6px">Mobile Test Console</div></div></div>
+ <p class="sub">Train the prototype, try an action, and compare its prediction with the synthetic simulator.</p>
+ <span class="status"><i id="dot" class="dot"></i><span id="status">Checking model status…</span></span>
+</header>
+<section class="panel">
+ <h2>01 / Train the demo model</h2>
+ <p class="note">Training uses generated plant-simulator data. It does not download or train a general-purpose language model.</p>
+ <div class="row"><div class="field" style="width:112px"><label for="epochs">Training epochs</label><input id="epochs" type="number" min="1" max="50" value="12"></div><div style="padding-top:20px"><button id="train">Train model</button></div></div>
+ <p id="trainMsg" class="note" aria-live="polite">The model must be trained before predictions are enabled.</p>
+ <div id="trainMetrics" class="metricgrid result"></div>
+</section>
+<section class="panel">
+ <h2>02 / Current environment state</h2>
+ <p class="note">Values range from 0 to 100. You can edit them before each test.</p>
+ <div class="grid">
+  <div class="field"><label for="moisture">Moisture</label><input id="moisture" type="number" min="0" max="100" value="55"></div>
+  <div class="field"><label for="light">Light</label><input id="light" type="number" min="0" max="100" value="60"></div>
+  <div class="field"><label for="growth">Growth</label><input id="growth" type="number" min="0" max="100" value="25"></div>
+ </div>
+ <div class="field" style="margin-top:14px"><label for="action">Choose action</label><select id="action"><option>WATER</option><option>WAIT</option><option>MORE_LIGHT</option><option>LESS_LIGHT</option></select></div>
+ <div class="row" style="margin-top:14px"><button id="step" disabled>Predict + compare</button><button id="reset" class="secondary">Reset test</button></div>
+ <p class="note">Each test compares the model's output with the known simulator result. The simulator is synthetic—not a real plant-care recommendation.</p>
+</section>
+<section id="result" class="panel result">
+ <h2>03 / Latest result</h2>
+ <div class="metricgrid">
+  <div class="metric"><small>MODEL PREDICTION</small><strong id="pred">—</strong></div>
+  <div class="metric"><small>SIMULATOR RESULT</small><strong id="actual">—</strong></div>
+  <div class="metric"><small>MEAN ABSOLUTE ERROR</small><strong id="error">—</strong></div>
+  <div class="metric"><small>MEMORY RECORDS</small><strong id="memoryCount">0</strong></div>
+ </div>
+ <div style="margin-top:14px"><div class="row" style="justify-content:space-between"><span class="note">Prediction error (lower is better)</span><b id="errorLabel">—</b></div><div class="bar"><i id="errorBar"></i></div></div>
+ <p id="memorySummary" class="note"></p>
+ <div style="margin-top:14px"><b style="font-size:13px">Recent episode history</b><p id="history" class="history">No observations yet.</p></div>
+</section>
+<p class="foot">NEXUS-CORE research prototype · UEL transition predictor · v0.1 test interface</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);let history=[];
+async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const data=await r.json();if(!r.ok)throw new Error(data.detail||'Request failed');return data}
+function setStatus(ready){$('dot').classList.toggle('on',ready);$('status').textContent=ready?'Model trained · ready':'Model not trained';$('step').disabled=!ready}
+function state(){return ['moisture','light','growth'].map(id=>Number($(id).value))}
+function validateState(s){return s.every(v=>Number.isFinite(v)&&v>=0&&v<=100)}
+async function refresh(){try{const h=await api('/api/health');setStatus(h.model_trained);if(h.metrics)showTrainMetrics(h.metrics)}catch(e){$('status').textContent='Server connection unavailable'}}
+function showTrainMetrics(m){$('trainMetrics').classList.add('show');$('trainMetrics').innerHTML=[['Epochs',m.epochs],['Training MSE',Number(m.final_training_mse).toFixed(5)],['Held-out test MSE',Number(m.held_out_test_mse).toFixed(5)]].map(([k,v])=>'<div class="metric"><small>'+k+'</small><strong>'+v+'</strong></div>').join('')}
+$('train').onclick=async()=>{const epochs=Number($('epochs').value);if(!Number.isInteger(epochs)||epochs<1||epochs>50){$('trainMsg').textContent='Enter epochs between 1 and 50.';return}$('train').disabled=true;$('trainMsg').textContent='Training in progress… keep this page open.';try{const m=await api('/api/train',{epochs});showTrainMetrics(m);setStatus(true);$('trainMsg').textContent='Training complete. You can now run predictions.'}catch(e){$('trainMsg').textContent=e.message;$('trainMsg').className='note error'}finally{$('train').disabled=false}};
+$('step').onclick=async()=>{const s=state();if(!validateState(s)){$('trainMsg').textContent='Each state value must be between 0 and 100.';return}$('step').disabled=true;try{const r=await api('/api/step',{state:s,action:$('action').value,memory:history});history.push(r.actual_state);history=history.slice(-5);$('result').classList.add('show');$('pred').textContent=r.predicted_state.map(x=>x.toFixed(1)).join(' / ');$('actual').textContent=r.actual_state.map(x=>x.toFixed(1)).join(' / ');$('error').textContent=r.mean_absolute_error.toFixed(2);$('memoryCount').textContent=history.length;$('memorySummary').textContent='Memory summary (mean of recent observations): '+r.memory_summary.join(' / ');$('errorLabel').textContent=r.mean_absolute_error.toFixed(2)+' / 100';$('errorBar').style.width=Math.min(100,r.mean_absolute_error)+'%';$('history').textContent=history.map((x,i)=>'#'+(i+1)+'  '+x.map(v=>v.toFixed(1)).join(' / ')).join('\n');['moisture','light','growth'].forEach((id,i)=>$(id).value=r.actual_state[i]);}catch(e){$('trainMsg').textContent=e.message;$('trainMsg').className='note error'}finally{$('step').disabled=false}};
+$('reset').onclick=()=>{history=[];$('moisture').value=55;$('light').value=60;$('growth').value=25;$('result').classList.remove('show');$('history').textContent='No observations yet.';$('trainMsg').textContent='Test state and browser memory reset.'};
+refresh();
+</script></body></html>
