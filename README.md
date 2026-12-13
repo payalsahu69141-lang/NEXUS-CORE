@@ -17,11 +17,13 @@ Can coordinated state representation, event-conditioned prediction, evidence-lin
 - memory.py — bounded episodic memory with deterministic retrieval and summary.
 - eam.py — prediction-error, novelty, and explicit evidence-conflict review signals.
 - engine.py — integrated predict → observe → record → review loop.
+- world_model.py — bounded multi-step rollouts and hypothetical scenario comparisons.
+- review_queue.py — bounded EAM priority queue for experiences awaiting review.
 - training.py — training and held-out evaluation helpers with prior-episode memory summaries.
 - simulator.py — deterministic synthetic environment for controlled experiments.
 - experiment.py — reproducible episode splits and A/B/C/D model ablations.
 
-The current engine records and scores experiences. **EAM review does not automatically modify model parameters.** Candidate model updates must be trained and evaluated separately before any stable model is replaced.
+The current engine records and scores experiences, then places review candidates in a bounded priority queue. **EAM review does not automatically modify model parameters.** Candidate model updates must be trained and evaluated separately before any stable model is replaced. World Model rollouts are hypothetical predictions; errors may compound over longer horizons.
 
 ## First experiment
 
@@ -32,6 +34,8 @@ Experiment 001 uses a synthetic plant-like environment with soil moisture, light
 - docs/ARCHITECTURE.md — system architecture and boundaries.
 - docs/EAM_DESIGN.md — experience records and review signals.
 - docs/RESEARCH_ROADMAP.md — hypotheses, baselines, and metrics.
+- docs/WORLD_MODEL.md — predictive rollouts and scenario-comparison limits.
+- docs/REVIEW_QUEUE.md — EAM review queue and capacity behavior.
 - src/nexus_core/ — research implementation.
 - tests/ — unit tests for simulator, experience, memory, EAM, model, and engine.
 
