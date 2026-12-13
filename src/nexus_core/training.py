@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+import math
 
 try:
     import torch
@@ -45,7 +46,6 @@ def _batch_tensors(
 
     if model.memory_dim != STATE_DIM:
         raise ValueError(f"episodic summary currently requires memory_dim={STATE_DIM}")
-    # Strictly causal: each row sees only outcomes from earlier records.
     memory_rows: list[list[float]] = []
     prior: list[tuple[float, ...]] = []
     active_episode: str | None = None
@@ -65,6 +65,27 @@ def _batch_tensors(
     return states, actions, context, targets, memory
 
 
+@torch.no_grad()
+def compute_example_losses(
+    model: UELTransitionModel,
+    experiences: Sequence[Experience],
+    *,
+    device: str = "cpu",
+) -> tuple[float, ...]:
+    """Return per-example normalized MSE for verified records, without training."""
+    target_device = torch.device(device)
+    model.to(target_device)
+    tensors = _batch_tensors(model, experiences, target_device)
+    states, actions, contexts, targets, memory = tensors
+    was_training = model.training
+    model.eval()
+    predictions = model(states, actions, contexts, memory)
+    losses = ((predictions - targets) ** 2).mean(dim=1)
+    if was_training:
+        model.train()
+    return tuple(float(value) for value in losses.cpu().tolist())
+
+
 def train_model(
     model: UELTransitionModel,
     experiences: Sequence[Experience],
@@ -74,11 +95,12 @@ def train_model(
     learning_rate: float = 1e-3,
     seed: int = 7,
     device: str = "cpu",
+    sampling_weights: Sequence[float] | None = None,
 ) -> list[float]:
-    """Train on ordered transitions using only prior-episode memory summaries.
+    """Train with uniform ordering or optional weighted sampling with replacement.
 
-    The caller must keep validation/test episodes separate. This function does
-    not authorize production deployment or automatically replace a stable model.
+    Weighted sampling changes which verified training examples appear in an
+    epoch; it never consumes validation/test data or updates the baseline model.
     """
     if epochs < 1 or batch_size < 1 or learning_rate <= 0:
         raise ValueError("epochs, batch_size and learning_rate must be positive")
@@ -89,6 +111,14 @@ def train_model(
     states, actions, contexts, targets, memory = _batch_tensors(
         model, experiences, target_device
     )
+    weights_tensor = None
+    if sampling_weights is not None:
+        if len(sampling_weights) != len(experiences):
+            raise ValueError("sampling_weights length must match experiences")
+        values = [float(value) for value in sampling_weights]
+        if any(not math.isfinite(value) or value <= 0 for value in values):
+            raise ValueError("sampling_weights must be finite and positive")
+        weights_tensor = torch.tensor(values, dtype=torch.double, device="cpu")
     optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate)
     loss_fn = nn.MSELoss()
     generator = torch.Generator(device="cpu").manual_seed(seed)
@@ -96,7 +126,13 @@ def train_model(
 
     for _ in range(epochs):
         model.train()
-        order = torch.randperm(len(experiences), generator=generator).tolist()
+        if weights_tensor is None:
+            order = torch.randperm(len(experiences), generator=generator).tolist()
+        else:
+            order = torch.multinomial(
+                weights_tensor, num_samples=len(experiences), replacement=True,
+                generator=generator,
+            ).tolist()
         total_loss = 0.0
         seen = 0
         for start in range(0, len(order), batch_size):
