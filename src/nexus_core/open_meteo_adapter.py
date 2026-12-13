@@ -92,4 +92,4 @@ def parse_open_meteo_hourly(
 
     if not rows:
         raise ValueError("response contains no supported non-null hourly observations")
-    return parse_jsonl("\\n".join(json.dumps(row, separators=(",", ":")) for row in rows))
+    return parse_jsonl("\n".join(json.dumps(row, separators=(",", ":")) for row in rows))
