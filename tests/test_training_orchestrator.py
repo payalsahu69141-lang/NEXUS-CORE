@@ -110,7 +110,7 @@ def test_registry_write_requires_explicit_opt_in_and_records_completed_run(tmp_p
     record = records[0]
     assert record.dataset_fingerprint == report.dataset_fingerprint
     assert record.seed == report.config.seed
-    assert record.example_counts["training"] == report.training_examples
-    assert record.metrics["baseline_test_mse"] == report.baseline_test_mse
-    assert record.metrics["candidate_test_mse"] == report.candidate_test_mse
+    assert dict(record.example_counts)["training"] == report.training_examples
+    assert dict(record.metrics)["baseline_test_mse"] == report.baseline_test_mse
+    assert dict(record.metrics)["candidate_test_mse"] == report.candidate_test_mse
     assert record.eligible_for_staging == report.eligible_for_staging
