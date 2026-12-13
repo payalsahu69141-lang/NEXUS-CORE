@@ -22,6 +22,8 @@ def _batch_tensors(
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     if not records:
         raise ValueError("at least one experience is required")
+    if any(not item.verified for item in records):
+        raise ValueError("training/evaluation accepts verified experiences only")
     states = torch.tensor(
         [[v / 100.0 for v in item.previous_state] for item in records],
         dtype=torch.float32, device=device,
