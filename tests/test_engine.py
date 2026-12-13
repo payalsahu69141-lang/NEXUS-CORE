@@ -31,3 +31,22 @@ def test_engine_rejects_context_dimension_mismatch():
     core = UELCore(UELTransitionModel(context_dim=2))
     with pytest.raises(ValueError):
         core.predict((50, 60, 10), "WAIT")
+
+
+
+def test_unverified_experience_is_stored_but_excluded_from_memory_summary():
+    from nexus_core.experience import Experience
+    from nexus_core.memory import EpisodicMemory
+
+    memory = EpisodicMemory()
+    record = Experience(
+        previous_state=(50, 60, 10),
+        action="WAIT",
+        predicted_state=(50, 60, 10),
+        observed_state=(80, 90, 20),
+        verified=False,
+    )
+    memory.add(record)
+    summary = memory.summarize()
+    assert summary.retrieved_count == 0
+    assert summary.state_mean == (0.0, 0.0, 0.0)
