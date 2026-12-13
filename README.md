@@ -27,6 +27,7 @@ Can coordinated state representation, event-conditioned prediction, evidence-lin
 - error_analysis.py — descriptive residual metrics overall, by action, and by state dimension.
 - history_task.py and memory_generalization.py — synthetic within-episode history task and memory/no-memory ablation.
 - sequential_task.py and retention.py — sequential task benchmark and rehearsal/replay retention comparison.
+- consolidation.py — provenance-preserving pattern candidates from repeated verified experiences.
 - simulator.py — deterministic synthetic environment for controlled experiments.
 - experiment.py — reproducible episode splits and A/B/C/D model ablations.
 
@@ -49,6 +50,7 @@ Experiment 001 uses a synthetic plant-like environment with soil moisture, light
 - docs/PREDICTION_ERROR_ANALYSIS.md — residual metrics and interpretation limits.
 - docs/MEMORY_GENERALIZATION.md — within-episode memory experiment and limitations.
 - docs/SEQUENTIAL_RETENTION.md — sequential learning, forgetting metrics and replay baseline.
+- docs/MEMORY_CONSOLIDATION.md — evidence thresholds, confidence limits and provenance rules.
 - src/nexus_core/ — research implementation.
 - tests/ — unit and research-pipeline tests.
 
@@ -102,3 +104,10 @@ This is an early research implementation, not a validated new learning paradigm.
 - `src/nexus_core/retention.py`: compares Task A → Task B fine-tuning with a Task A rehearsal/replay baseline.
 - `tests/test_sequential_task.py` and `tests/test_retention.py`: validate deterministic data, split isolation and metric reporting.
 - Episodic summary input is disabled in this benchmark to isolate parameter retention. This is a small synthetic diagnostic, not a full continual-learning benchmark.
+
+
+### Memory Consolidation v1
+
+- `src/nexus_core/consolidation.py` groups verified experiences by action and discretized prior-state bucket, then calculates mean residuals, dispersion, support and source provenance.
+- `tests/test_consolidation.py` covers verification filtering, support thresholds, grouping and invalid settings.
+- Consolidation produces reviewable candidates only; it does not auto-promote claims, delete episodes, or change model parameters. Its confidence score is a heuristic, not a calibrated probability.
