@@ -1,9 +1,4 @@
-"""Isolated candidate training and validation for controlled UEL adaptation.
-
-The active model is never mutated or replaced by this module. A candidate is
-trained on a deep copy, compared against a separate baseline snapshot, and
-returned with an evidence-gate decision for human review.
-"""
+"""Isolated candidate training and validation for controlled UEL adaptation."""
 from __future__ import annotations
 
 from copy import deepcopy
@@ -19,12 +14,15 @@ from .training import evaluate_model, train_model
 @dataclass(frozen=True)
 class CandidateBuildResult:
     candidate_model: UELTransitionModel
+    baseline_model_snapshot: UELTransitionModel
     decision: CandidateDecision
     baseline_validation_mse: float
     candidate_validation_mse: float
     training_loss_history: tuple[float, ...]
     training_examples: int
     validation_examples: int
+    training_episode_ids: frozenset[str]
+    validation_episode_ids: frozenset[str]
 
 
 def _validate_splits(
@@ -36,8 +34,7 @@ def _validate_splits(
         raise ValueError("candidate building accepts verified experiences only")
     train_episodes = {item.episode_id for item in training}
     validation_episodes = {item.episode_id for item in validation}
-    overlap = train_episodes.intersection(validation_episodes)
-    if overlap:
+    if train_episodes.intersection(validation_episodes):
         raise ValueError("training and validation episode IDs must be disjoint")
 
 
@@ -54,30 +51,16 @@ def build_candidate(
     min_verified_examples: int = 20,
     min_relative_improvement: float = 0.01,
 ) -> CandidateBuildResult:
-    """Train an isolated candidate and evaluate it on disjoint held-out episodes.
-
-    The caller supplies explicitly reviewed data splits. This function does
-    not consume the review queue, mutate the baseline, promote, or deploy.
-    """
+    """Train an isolated candidate; do not mutate, promote, or deploy baseline."""
     _validate_splits(training_experiences, validation_experiences)
-
     baseline_snapshot = deepcopy(baseline_model)
     candidate = deepcopy(baseline_model)
-
-    baseline_mse = evaluate_model(
-        baseline_snapshot, validation_experiences, device=device
-    )
+    baseline_mse = evaluate_model(baseline_snapshot, validation_experiences, device=device)
     history = train_model(
-        candidate,
-        training_experiences,
-        epochs=epochs,
-        batch_size=batch_size,
-        learning_rate=learning_rate,
-        seed=seed,
-        device=device,
+        candidate, training_experiences, epochs=epochs, batch_size=batch_size,
+        learning_rate=learning_rate, seed=seed, device=device,
     )
     candidate_mse = evaluate_model(candidate, validation_experiences, device=device)
-
     decision = evaluate_candidate(
         baseline_validation_mse=baseline_mse,
         candidate_validation_mse=candidate_mse,
@@ -87,10 +70,13 @@ def build_candidate(
     )
     return CandidateBuildResult(
         candidate_model=candidate,
+        baseline_model_snapshot=baseline_snapshot,
         decision=decision,
         baseline_validation_mse=baseline_mse,
         candidate_validation_mse=candidate_mse,
         training_loss_history=tuple(history),
         training_examples=len(training_experiences),
         validation_examples=len(validation_experiences),
+        training_episode_ids=frozenset(item.episode_id for item in training_experiences),
+        validation_episode_ids=frozenset(item.episode_id for item in validation_experiences),
     )
