@@ -1,4 +1,4 @@
-"Repeated-seed evaluation for controlled UEL candidate experiments."""
+"""Repeated-seed evaluation for controlled UEL candidate experiments."""
 from __future__ import annotations
 
 from dataclasses import dataclass
