@@ -65,3 +65,7 @@ pytest
 
 This is an early research implementation, not a validated new learning paradigm. The model has not been trained on a substantial real-world dataset or benchmarked against established large-scale baselines. It does not provide general intelligence or production autonomy.
 \n\n## Mobile Test App\n\nA responsive FastAPI test console is available at `src/nexus_core/web_app.py`. See [docs/MOBILE_TEST_APP.md](docs/MOBILE_TEST_APP.md) for setup and test instructions. Install with `pip install -e ".[app,training]"` and run `uvicorn nexus_core.web_app:app --host 0.0.0.0 --port 8000`.\n
+
+## Multi-Task Sequence Benchmark v1
+
+Compare the mean-memory baseline and GRU ordered-history model across delayed-order and variable-token synthetic sequence families. Each model is trained independently per family; this is a multi-task robustness benchmark, not cross-task weight transfer. See [benchmark protocol](docs/MULTI_TASK_SEQUENCE_BENCHMARK.md) and run it with `nexus-core-multi-task-benchmark` once the CLI entry point is added, or call `run_multi_task_benchmark()` from Python.
