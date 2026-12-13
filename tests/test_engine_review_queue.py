@@ -21,14 +21,13 @@ def test_observe_adds_experience_to_eam_review_queue_without_training():
         assert torch.equal(value, before[name])
 
 
-def test_observe_reports_when_bounded_review_queue_rejects_low_priority_item():
+def test_observe_reports_when_bounded_review_queue_rejects_lower_priority_item():
     from nexus_core.review_queue import EAMReviewQueue
 
     core = UELCore(UELTransitionModel(), review_queue=EAMReviewQueue(capacity=1))
-    first = core.predict((50, 60, 10), "WAIT")
-    first_result = core.observe(first, (50, 60, 10))
+    prediction = core.predict((50, 60, 10), "WAIT")
+    first_result = core.observe(prediction, (50, 60, 10))
+    second_result = core.observe(prediction, (50, 60, 10))
     assert first_result.review_queued is True
-    second = core.predict((50, 60, 10), "WAIT")
-    second_result = core.observe(second, (50, 60, 10))
     assert second_result.review_queued is False
     assert second_result.review_queue_size == 1
