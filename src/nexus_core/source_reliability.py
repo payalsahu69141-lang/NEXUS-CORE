@@ -71,17 +71,21 @@ def assess_source_reliability(
     double-counting. Unreviewed evidence is excluded from the estimate.
     """
     grouped: dict[str, list[SourceEvidence]] = {}
+    unreviewed_by_source: dict[str, int] = {}
     seen_ids: set[str] = set()
     accepted = 0
     excluded = 0
+    sources: set[str] = set()
     for item in evidence:
         if not isinstance(item, SourceEvidence):
             raise TypeError("source reliability accepts SourceEvidence records only")
         if item.evidence_id in seen_ids:
             raise ValueError(f"duplicate evidence_id: {item.evidence_id}")
         seen_ids.add(item.evidence_id)
+        sources.add(item.source)
         if not item.independently_reviewed:
             excluded += 1
+            unreviewed_by_source[item.source] = unreviewed_by_source.get(item.source, 0) + 1
             continue
         if item.reviewer == item.source:
             raise ValueError("source cannot independently review its own evidence")
@@ -89,26 +93,21 @@ def assess_source_reliability(
         accepted += 1
 
     results: list[SourceReliability] = []
-    all_sources = sorted({item.source for item in evidence} if isinstance(evidence, (list, tuple)) else grouped)
-    for source in all_sources:
+    for source in sorted(sources):
         records = grouped.get(source, [])
         supported = sum(item.outcome == "supported" for item in records)
         refuted = sum(item.outcome == "refuted" for item in records)
         total = len(records)
         lower, upper = _wilson_interval(supported, total)
         results.append(SourceReliability(
-            source=source,
-            reviewed_count=total,
-            supported_count=supported,
-            refuted_count=refuted,
-            excluded_unreviewed=0,
+            source=source, reviewed_count=total,
+            supported_count=supported, refuted_count=refuted,
+            excluded_unreviewed=unreviewed_by_source.get(source, 0),
             posterior_mean=(supported + 1.0) / (total + 2.0),
-            wilson_lower_bound=lower,
-            wilson_upper_bound=upper,
+            wilson_lower_bound=lower, wilson_upper_bound=upper,
         ))
 
     return SourceReliabilityReport(
-        sources=tuple(results),
-        accepted_evidence=accepted,
+        sources=tuple(results), accepted_evidence=accepted,
         excluded_unreviewed=excluded,
     )
