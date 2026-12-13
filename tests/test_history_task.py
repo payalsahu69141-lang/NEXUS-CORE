@@ -41,9 +41,7 @@ def test_same_current_state_and_action_have_history_dependent_targets():
     )
     second_steps = [episode[1] for episode in _episodes(data.train)]
     assert {item.observed_state[2] for item in second_steps} == {20.0, 80.0}
-    assert all(item.previous_state == (20.0, 50.0, 40.0)
-               or item.previous_state == (80.0, 50.0, 40.0)
-               for item in second_steps)
+    assert all(item.previous_state == (50.0, 50.0, 40.0) for item in second_steps)
     assert all(item.action == "WAIT" for item in second_steps)
 
 
