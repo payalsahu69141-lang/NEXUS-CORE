@@ -77,3 +77,10 @@ PyTorch is an optional training dependency and is not required to import the sim
 ## Current scope
 
 This is an early research implementation, not a validated new learning paradigm. The model has not yet been trained on a substantial real-world dataset or benchmarked against established baselines. It does not provide general intelligence, production autonomy, or uncontrolled device/computer control.
+
+### Adaptive prediction research
+
+- `src/nexus_core/adaptive_sampling.py`: computes bounded error-prioritized sampling weights from verified training experiences only and builds an isolated candidate.
+- `src/nexus_core/training.py`: exposes per-example losses and optional weighted sampling; uniform sampling remains the default.
+- `tests/test_adaptive_sampling.py`: checks weighting, verification, split isolation, and baseline immutability.
+- `docs/ADAPTIVE_PREDICTION_RESEARCH.md`: records the experiment protocol and limitations.
