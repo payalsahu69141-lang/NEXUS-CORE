@@ -1,7 +1,6 @@
 """Small, reproducible training utilities for UEL transition prediction."""
 from __future__ import annotations
 
-import random
 from collections.abc import Sequence
 
 try:
@@ -12,7 +11,7 @@ except ImportError as exc:  # pragma: no cover
         "Training requires PyTorch. Install with: pip install -e '.[training]'"
     ) from exc
 
-from .experience import Experience
+from .experience import Experience, STATE_DIM
 from .model import UELTransitionModel
 
 
@@ -20,19 +19,17 @@ def _batch_tensors(
     model: UELTransitionModel,
     records: Sequence[Experience],
     device: torch.device,
-) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     if not records:
         raise ValueError("at least one experience is required")
     states = torch.tensor(
         [[v / 100.0 for v in item.previous_state] for item in records],
-        dtype=torch.float32,
-        device=device,
+        dtype=torch.float32, device=device,
     )
     actions = model.encode_actions([item.action for item in records], device=device)
     targets = torch.tensor(
         [[v / 100.0 for v in item.observed_state] for item in records],
-        dtype=torch.float32,
-        device=device,
+        dtype=torch.float32, device=device,
     )
     if model.context_dim:
         contexts = []
@@ -43,7 +40,23 @@ def _batch_tensors(
         context = torch.tensor(contexts, dtype=torch.float32, device=device)
     else:
         context = torch.zeros((len(records), 0), dtype=torch.float32, device=device)
-    return states, actions, context, targets
+
+    if model.memory_dim != STATE_DIM:
+        raise ValueError(f"episodic summary currently requires memory_dim={STATE_DIM}")
+    # Strictly causal: each row sees only outcomes from earlier records.
+    memory_rows: list[list[float]] = []
+    prior: list[tuple[float, ...]] = []
+    for item in records:
+        recent = prior[-5:]
+        if recent:
+            summary = [sum(row[i] for row in recent) / len(recent) / 100.0
+                       for i in range(STATE_DIM)]
+        else:
+            summary = [0.0] * STATE_DIM
+        memory_rows.append(summary)
+        prior.append(item.observed_state)
+    memory = torch.tensor(memory_rows, dtype=torch.float32, device=device)
+    return states, actions, context, targets, memory
 
 
 def train_model(
@@ -56,10 +69,10 @@ def train_model(
     seed: int = 7,
     device: str = "cpu",
 ) -> list[float]:
-    """Train on supplied transitions and return mean training MSE per epoch.
+    """Train on ordered transitions using only prior-episode memory summaries.
 
-    Keep validation/test episodes separate at the caller; this helper does not
-    split data automatically and does not authorize production model updates.
+    The caller must keep validation/test episodes separate. This function does
+    not authorize production deployment or automatically replace a stable model.
     """
     if epochs < 1 or batch_size < 1 or learning_rate <= 0:
         raise ValueError("epochs, batch_size and learning_rate must be positive")
@@ -67,14 +80,12 @@ def train_model(
         raise ValueError("experiences cannot be empty")
     target_device = torch.device(device)
     model.to(target_device)
-    states, actions, contexts, targets = _batch_tensors(model, experiences, target_device)
-    memory = torch.zeros(
-        (len(experiences), model.memory_dim), dtype=states.dtype, device=target_device
+    states, actions, contexts, targets, memory = _batch_tensors(
+        model, experiences, target_device
     )
     optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate)
     loss_fn = nn.MSELoss()
     generator = torch.Generator(device="cpu").manual_seed(seed)
-    random.seed(seed)
     history: list[float] = []
 
     for _ in range(epochs):
@@ -105,12 +116,11 @@ def evaluate_model(
     *,
     device: str = "cpu",
 ) -> float:
-    """Return normalized-state MSE on a caller-supplied held-out set."""
+    """Return normalized-state MSE on a caller-supplied held-out ordered set."""
     target_device = torch.device(device)
     model.to(target_device)
-    states, actions, contexts, targets = _batch_tensors(model, experiences, target_device)
-    memory = torch.zeros(
-        (len(experiences), model.memory_dim), dtype=states.dtype, device=target_device
+    states, actions, contexts, targets, memory = _batch_tensors(
+        model, experiences, target_device
     )
     model.eval()
     predictions = model(states, actions, contexts, memory)
