@@ -28,6 +28,8 @@ Can coordinated state representation, event-conditioned prediction, evidence-lin
 - history_task.py and memory_generalization.py — synthetic within-episode history task and memory/no-memory ablation.
 - sequential_task.py and retention.py — sequential task benchmark and rehearsal/replay retention comparison.
 - consolidation.py — provenance-preserving pattern candidates from repeated verified experiences.
+- sequence_model.py and sequence_training.py — GRU-based ordered-history predictor and its training/evaluation functions.
+- ordered_history_task.py and ordered_history_experiment.py — synthetic order-sensitive comparison against the mean-memory baseline.
 - simulator.py — deterministic synthetic environment for controlled experiments.
 - experiment.py — reproducible episode splits and A/B/C/D model ablations.
 
@@ -51,6 +53,7 @@ Experiment 001 uses a synthetic plant-like environment with soil moisture, light
 - docs/MEMORY_GENERALIZATION.md — within-episode memory experiment and limitations.
 - docs/SEQUENTIAL_RETENTION.md — sequential learning, forgetting metrics and replay baseline.
 - docs/MEMORY_CONSOLIDATION.md — evidence thresholds, confidence limits and provenance rules.
+- docs/ORDERED_HISTORY_EXPERIMENT.md — recurrent ordered-history task and comparison limits.
 - src/nexus_core/ — research implementation.
 - tests/ — unit and research-pipeline tests.
 
@@ -96,7 +99,13 @@ This is an early research implementation, not a validated new learning paradigm.
 - `src/nexus_core/adaptive_evaluation.py`: paired-seed comparison of uniform and error-prioritized candidate training using identical episode splits.
 - `tests/test_adaptive_evaluation.py`: checks paired reports, split leakage rejection, and baseline immutability.
 - `docs/ADAPTIVE_LEARNING_EVALUATION.md`: documents the evaluation protocol and holdout limitations.
-\n\n### UEL Memory Generalization v1\n\n- `src/nexus_core/history_task.py`: generates an episode-disjoint synthetic task where later outcomes depend on an earlier observation.\n- `src/nexus_core/memory_generalization.py`: compares memory-disabled and memory-enabled predictors on the same train/validation/test splits.\n- `tests/test_history_task.py` and `tests/test_memory_generalization.py`: check determinism, split isolation, episode ordering and metric reporting.\n- This milestone tests short within-episode history, not long-term cross-session memory or catastrophic forgetting. A positive result is limited to the constructed task.\n
+
+### UEL Memory Generalization v1
+
+- `src/nexus_core/history_task.py`: generates an episode-disjoint synthetic task where later outcomes depend on an earlier observation.
+- `src/nexus_core/memory_generalization.py`: compares memory-disabled and memory-enabled predictors on the same train/validation/test splits.
+- `tests/test_history_task.py` and `tests/test_memory_generalization.py`: check determinism, split isolation, episode ordering and metric reporting.
+- This milestone tests short within-episode history, not long-term cross-session memory or catastrophic forgetting.
 
 ### Sequential Learning & Retention v1
 
@@ -105,46 +114,9 @@ This is an early research implementation, not a validated new learning paradigm.
 - `tests/test_sequential_task.py` and `tests/test_retention.py`: validate deterministic data, split isolation and metric reporting.
 - Episodic summary input is disabled in this benchmark to isolate parameter retention. This is a small synthetic diagnostic, not a full continual-learning benchmark.
 
+### Ordered History / Recurrent Memory v1
 
-### Memory Consolidation v1
-
-- `src/nexus_core/consolidation.py` groups verified experiences by action and discretized prior-state bucket, then calculates mean residuals, dispersion, support and source provenance.
-- `tests/test_consolidation.py` covers verification filtering, support thresholds, grouping and invalid settings.
-- Consolidation produces reviewable candidates only; it does not auto-promote claims, delete episodes, or change model parameters. Its confidence score is a heuristic, not a calibrated probability.
-
-
-### Contradiction Resolution v1
-
-- `src/nexus_core/contradiction.py` groups incompatible claims and classifies verification/confidence disagreements for review.
-- `tests/test_contradiction.py` covers competing verified claims, verification mismatch, confidence gaps and non-conflicts.
-- The resolver never chooses a winner, changes claim status, removes evidence, or modifies model weights. See `docs/CONTRADICTION_RESOLUTION.md`.
-
-
-### Source Reliability Engine v1
-
-- `src/nexus_core/source_reliability.py` summarizes independently reviewed evidence outcomes using a Beta(1,1)-smoothed posterior mean and Wilson interval.
-- `tests/test_source_reliability.py` checks unreviewed exclusion, uncertainty, duplicate evidence rejection and source self-review rejection.
-- Scores are descriptive only; they are not automatically applied to claim confidence, source ranking, filtering or model training. See `docs/SOURCE_RELIABILITY.md`.
-
-
-### Temporal Knowledge Engine v1
-
-- `src/nexus_core/temporal_knowledge.py` stores immutable claims with separate recorded-at and valid-time fields, explicit supersession links, historical queries and point-in-time active views.
-- `tests/test_temporal_knowledge.py` covers validity windows, future-effective supersession, history preservation, duplicate IDs and timezone validation.
-- Supersession never deletes history or independently proves truth. See `docs/TEMPORAL_KNOWLEDGE.md`.
-
-
-### Contextual Reasoning Engine v1
-
-- `src/nexus_core/contextual_reasoning.py` groups temporally active evidence into context-aware candidate hypotheses and exposes transparent heuristic scores.
-- `tests/test_contextual_reasoning.py` covers context matching, conflicting hypotheses, unverified evidence, supersession and invalid metadata.
-- The engine does not declare truth or automatically choose a winner. See `docs/CONTEXTUAL_REASONING.md`.
-
-
-### NEXUS Visual Engine (NVE) v1
-
-- `src/nexus_core/visualization.py` defines validated, renderer-independent visual explanations: diagrams, charts, timelines, and a preliminary 3D scene descriptor.
-- Narration steps can highlight and focus visual elements for synchronized voice explanations.
-- `tests/test_visualization.py` checks serialization, references, bounds, and invalid payloads.
-- `docs/NEXUS_VISUAL_ENGINE.md` documents the contract and its limits.
-- This milestone defines data only; it does not yet render a UI, generate holograms, capture device screens, or execute device actions.
+- `src/nexus_core/sequence_model.py`: GRU encoder for ordered observation histories.
+- `src/nexus_core/sequence_training.py`: sequence preparation, training and evaluation.
+- `src/nexus_core/ordered_history_experiment.py`: compares recurrent memory with arithmetic-mean memory and reports validation/test metrics.
+- The order probe preserves full episode histories. This is a narrow synthetic diagnostic, not a broad reasoning benchmark.

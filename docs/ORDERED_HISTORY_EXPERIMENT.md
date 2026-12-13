@@ -6,7 +6,7 @@ Can an order-sensitive learned history encoder retain information that a fixed a
 
 ## Task construction
 
-Each synthetic episode contains two observations, 20 and 80, in one of two orders. The final target depends on which event occurred second. Both orders contain the same values, so an unordered mean summary is identical. Current state and action are also held constant. Episode IDs are disjoint across train, validation, and test.
+Each synthetic episode contains observations 20 and 80 in one of two orders, followed by an outcome that depends on the event order. Both orders contain the same values, so an unordered mean summary cannot distinguish them. Current state and action are held constant. Episode IDs are disjoint across train, validation, and test.
 
 This is a deliberately narrow diagnostic task, not a real-world environment or evidence of general intelligence.
 
@@ -15,11 +15,13 @@ This is a deliberately narrow diagnostic task, not a real-world environment or e
 - **Mean-memory baseline:** existing `UELTransitionModel` with arithmetic mean of up to five previous observations.
 - **Recurrent model:** `UELSequenceModel`, which encodes the ordered sequence of previous observations with a GRU before predicting the next state.
 
-Both use the same training examples, episode splits, loss, optimizer family, batch size, learning rate, and seed. Parameter counts differ and are reported as an experimental limitation.
+Both use the same training examples, episode splits, loss, optimizer family, batch size, learning rate, and seed. Parameter counts differ and are an experimental limitation.
 
-## Metrics
+## Metrics and evaluation protocol
 
-The experiment reports overall held-out MSE and MSE on the final order-sensitive record of each test episode. The order-probe score is the primary diagnostic; overall score includes early steps that do not require long history.
+The report includes validation MSE, held-out test MSE, and an order-probe MSE. The order probe now includes the complete ordered sequence for every selected probe episode. This is important: evaluating only the final row would omit the preceding events when history is reconstructed and would silently turn the recurrent probe into a zero-history test.
+
+Validation is reported separately and is not used to tune hyperparameters inside this experiment. Test metrics remain reporting-only. Repeat across multiple seeds before drawing conclusions.
 
 ## Interpretation limits
 
