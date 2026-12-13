@@ -25,6 +25,7 @@ Can coordinated state representation, event-conditioned prediction, evidence-lin
 - multi_seed.py — repeated-seed candidate evaluation with no automatic selection or promotion.
 - knowledge.py and causal.py — evidence-linked claims and matched intervention estimates.
 - error_analysis.py — descriptive residual metrics overall, by action, and by state dimension.
+- history_task.py and memory_generalization.py — synthetic within-episode history task and memory/no-memory ablation.
 - simulator.py — deterministic synthetic environment for controlled experiments.
 - experiment.py — reproducible episode splits and A/B/C/D model ablations.
 
@@ -45,6 +46,7 @@ Experiment 001 uses a synthetic plant-like environment with soil moisture, light
 - docs/ROBUSTNESS_GATE.md — held-out aggregate and per-action checks.
 - docs/MULTI_SEED_EVALUATION.md — repeated-seed evaluation and limitations.
 - docs/PREDICTION_ERROR_ANALYSIS.md — residual metrics and interpretation limits.
+- docs/MEMORY_GENERALIZATION.md — within-episode memory experiment and limitations.
 - src/nexus_core/ — research implementation.
 - tests/ — unit and research-pipeline tests.
 
@@ -90,3 +92,4 @@ This is an early research implementation, not a validated new learning paradigm.
 - `src/nexus_core/adaptive_evaluation.py`: paired-seed comparison of uniform and error-prioritized candidate training using identical episode splits.
 - `tests/test_adaptive_evaluation.py`: checks paired reports, split leakage rejection, and baseline immutability.
 - `docs/ADAPTIVE_LEARNING_EVALUATION.md`: documents the evaluation protocol and holdout limitations.
+\n\n### UEL Memory Generalization v1\n\n- `src/nexus_core/history_task.py`: generates an episode-disjoint synthetic task where later outcomes depend on an earlier observation.\n- `src/nexus_core/memory_generalization.py`: compares memory-disabled and memory-enabled predictors on the same train/validation/test splits.\n- `tests/test_history_task.py` and `tests/test_memory_generalization.py`: check determinism, split isolation, episode ordering and metric reporting.\n- This milestone tests short within-episode history, not long-term cross-session memory or catastrophic forgetting. A positive result is limited to the constructed task.\n
