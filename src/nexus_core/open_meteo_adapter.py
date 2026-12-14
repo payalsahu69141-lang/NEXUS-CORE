@@ -6,6 +6,7 @@ ground-truth weather-station measurements.
 """
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 import json
 import math
 from urllib.parse import urlparse
@@ -19,6 +20,31 @@ _VARIABLES = {
 }
 
 
+def _aware_observation_time(value: object, utc_offset_seconds: object) -> str:
+    """Normalize an API timestamp, applying only the offset supplied by its response."""
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("hourly.time entries must be non-empty ISO-8601 timestamps")
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError("hourly.time entries must be valid ISO-8601 timestamps") from exc
+
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        if (
+            isinstance(utc_offset_seconds, bool)
+            or not isinstance(utc_offset_seconds, int)
+            or not -86399 <= utc_offset_seconds <= 86399
+        ):
+            raise ValueError(
+                "timezone-naive hourly.time requires a valid utc_offset_seconds "
+                "from the Open-Meteo response"
+            )
+        parsed = parsed.replace(
+            tzinfo=timezone(timedelta(seconds=utc_offset_seconds))
+        )
+    return parsed.isoformat()
+
+
 def parse_open_meteo_hourly(
     payload: str,
     *,
@@ -28,9 +54,9 @@ def parse_open_meteo_hourly(
     """Convert selected Open-Meteo hourly values into provenance-bearing records.
 
     Supported variables are temperature_2m, precipitation, and
-    relative_humidity_2m. Null observations are skipped. Timestamps must
-    include a timezone offset because evidence ingestion requires unambiguous
-    observation times.
+    relative_humidity_2m. Null observations are skipped. Timestamps that
+    already include an offset retain it; naive API timestamps require the
+    response's explicit utc_offset_seconds field.
     """
     if not isinstance(payload, str):
         raise TypeError("payload must be JSON text")
@@ -63,6 +89,7 @@ def parse_open_meteo_hourly(
     if not isinstance(times, list) or not times:
         raise ValueError("hourly.time must be a non-empty array")
 
+    utc_offset_seconds = document.get("utc_offset_seconds")
     subject = f"weather:grid-cell:{latitude:.4f},{longitude:.4f}"
     rows: list[dict[str, str]] = []
     for variable, relation in _VARIABLES.items():
@@ -87,7 +114,7 @@ def parse_open_meteo_hourly(
                 "source_name": "Open-Meteo Historical Weather API",
                 "source_uri": source_uri,
                 "collected_at": collected_at,
-                "observed_at": observed_at,
+                "observed_at": _aware_observation_time(observed_at, utc_offset_seconds),
             })
 
     if not rows:

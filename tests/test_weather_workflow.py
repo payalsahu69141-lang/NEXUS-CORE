@@ -21,6 +21,8 @@ def _open_meteo_payload(hours=10):
     return json.dumps({
         "latitude": 23.25,
         "longitude": 77.41,
+        "utc_offset_seconds": 0,
+        "timezone": "GMT",
         "hourly_units": {"temperature_2m": "°C"},
         "hourly": {
             "time": times,
