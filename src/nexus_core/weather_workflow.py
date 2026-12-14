@@ -1,8 +1,8 @@
 """Persistent, review-gated workflow for real-world weather experiments.
 
-This orchestration layer connects caller-supplied imports, append-only evidence
-and review stores, and the deterministic weather experiment runner. It never
-fetches remote data, automatically accepts evidence, or updates model weights.
+This orchestration layer connects explicit archive downloads or caller-supplied
+imports, append-only evidence and review stores, and the deterministic weather
+experiment runner. It never automatically accepts evidence or updates weights.
 """
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from .evidence_ingestion import (
     parse_jsonl,
 )
 from .open_meteo_adapter import parse_open_meteo_hourly
+from .open_meteo_client import fetch_open_meteo_archive
 from .weather_evidence_store import JsonlWeatherEvidenceStore
 from .weather_experiment import WeatherExperimentReport, run_weather_experiment
 from .weather_review_store import JsonlWeatherReviewStore
@@ -69,16 +70,40 @@ class PersistentWeatherWorkflow:
         source_uri: str,
         collected_at: str,
     ) -> int:
-        """Persist a caller-supplied Open-Meteo archive JSON response.
-
-        No network request is made. Newly imported records remain pending.
-        """
+        """Persist caller-supplied Open-Meteo archive JSON as pending evidence."""
         records = parse_open_meteo_hourly(
             payload,
             source_uri=source_uri,
             collected_at=collected_at,
         )
         return self.import_records(records)
+
+    def fetch_and_import_open_meteo(
+        self,
+        latitude: float,
+        longitude: float,
+        start_date: str,
+        end_date: str,
+        *,
+        timeout_seconds: float = 15.0,
+    ) -> int:
+        """Explicitly fetch a bounded archive range and persist it as pending.
+
+        This is the only workflow method that performs network access. It uses
+        a fixed Open-Meteo endpoint and never accepts a caller-provided URL.
+        """
+        response = fetch_open_meteo_archive(
+            latitude,
+            longitude,
+            start_date,
+            end_date,
+            timeout_seconds=timeout_seconds,
+        )
+        return self.import_open_meteo(
+            response.payload,
+            source_uri=response.source_uri,
+            collected_at=response.collected_at,
+        )
 
     def pending_records(self) -> tuple[EvidenceRecord, ...]:
         """Return records with no human review event yet."""
@@ -107,7 +132,7 @@ class PersistentWeatherWorkflow:
         )
         event = EvidenceReview(
             evidence_id=evidence_id,
-            decision=decision,  # validated by EvidenceReview
+            decision=decision,
             reviewer=reviewer,
             reviewed_at=reviewed_at,
             notes=notes,
