@@ -66,7 +66,7 @@ def test_fetch_uses_fixed_endpoint_bounded_query_and_explicit_gmt(monkeypatch):
     assert query["temperature_unit"] == ["celsius"]
     assert query["precipitation_unit"] == ["mm"]
     assert query["hourly"] == [
-        ["temperature_2m,precipitation,relative_humidity_2m"]
+        "temperature_2m,precipitation,relative_humidity_2m"
     ]
     assert seen["timeout"] == 15.0
     assert result.payload == _payload().decode()
