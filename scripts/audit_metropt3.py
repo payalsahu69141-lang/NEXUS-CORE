@@ -19,6 +19,7 @@ FEATURES = (
     "Motor_current", "COMP", "DV_eletric", "Towers", "MPG", "LPS",
     "Pressure_switch", "Oil_level", "Caudal_impulses",
 )
+REQUIRED_COLUMNS = {"timestamp", *FEATURES}
 
 
 def sha256_file(path: Path) -> str:
@@ -33,7 +34,6 @@ def audit_csv(
     path: Path, timezone_name: str, *, expected_rows: int = EXPECTED_ROWS
 ) -> dict:
     zone = ZoneInfo(timezone_name)
-    required = {"index", "timestamp", *FEATURES}
     deltas: Counter[float] = Counter()
     missing_cells = 0
     invalid_numeric = 0
@@ -52,19 +52,25 @@ def audit_csv(
     with path.open("r", encoding="utf-8-sig", newline="") as stream:
         reader = csv.DictReader(stream)
         headers = set(reader.fieldnames or ())
-        missing_columns = sorted(required - headers)
+        missing_columns = sorted(REQUIRED_COLUMNS - headers)
         if missing_columns:
             raise ValueError(f"missing required columns: {missing_columns}")
+        has_index = "index" in headers
+
         for row in reader:
             rows += 1
-            if any(row.get(name) is None or not row[name].strip() for name in required):
+            required_values = [row.get(name) for name in REQUIRED_COLUMNS]
+            if has_index:
+                required_values.append(row.get("index"))
+            if any(value is None or not value.strip() for value in required_values):
                 missing_cells += 1
                 # Do not infer continuity across a row that failed validation.
                 previous_id = None
                 previous_time = None
                 continue
+
             try:
-                row_id = int(row["index"])
+                row_id = int(row["index"]) if has_index else None
                 timestamp = datetime.fromisoformat(row["timestamp"].strip())
                 if timestamp.tzinfo is None:
                     timestamp = timestamp.replace(tzinfo=zone)
@@ -73,19 +79,20 @@ def audit_csv(
                 values = [float(row[name]) for name in FEATURES]
                 if not all(math.isfinite(value) for value in values):
                     raise ValueError("non-finite sensor value")
-            except (TypeError, ValueError) as exc:
+            except (TypeError, ValueError):
                 invalid_numeric += 1
                 # Do not infer continuity across a row that failed validation.
                 previous_id = None
                 previous_time = None
                 continue
 
-            if previous_id is not None:
-                if row_id == previous_id:
-                    duplicate_ids += 1
-                if row_id <= previous_id:
-                    non_increasing_ids += 1
-            previous_id = row_id
+            if has_index:
+                if previous_id is not None:
+                    if row_id == previous_id:
+                        duplicate_ids += 1
+                    if row_id <= previous_id:
+                        non_increasing_ids += 1
+                previous_id = row_id
 
             if previous_time is not None:
                 delta = (timestamp - previous_time).total_seconds()
@@ -101,6 +108,9 @@ def audit_csv(
             min_time = timestamp if min_time is None else min(min_time, timestamp)
             max_time = timestamp if max_time is None else max(max_time, timestamp)
 
+    id_checks_passed = (
+        duplicate_ids == 0 and non_increasing_ids == 0 if has_index else True
+    )
     return {
         "csv_path": str(path),
         "csv_size_bytes": path.stat().st_size,
@@ -109,10 +119,11 @@ def audit_csv(
         "expected_rows": expected_rows,
         "row_count_matches_metadata": rows == expected_rows,
         "missing_columns": missing_columns,
+        "index_column_present": has_index,
+        "duplicate_ids": duplicate_ids if has_index else None,
+        "non_increasing_ids": non_increasing_ids if has_index else None,
         "rows_with_missing_cells": missing_cells,
         "rows_with_invalid_values": invalid_numeric,
-        "duplicate_ids": duplicate_ids,
-        "non_increasing_ids": non_increasing_ids,
         "duplicate_timestamps": duplicate_timestamps,
         "out_of_order_timestamps": out_of_order_timestamps,
         "first_timestamp": min_time.isoformat() if min_time else None,
@@ -123,8 +134,8 @@ def audit_csv(
         "timezone_interpretation": timezone_name,
         "audit_passed": (
             rows == expected_rows and missing_cells == 0 and invalid_numeric == 0
-            and duplicate_ids == 0 and non_increasing_ids == 0
-            and duplicate_timestamps == 0 and out_of_order_timestamps == 0
+            and id_checks_passed and duplicate_timestamps == 0
+            and out_of_order_timestamps == 0
         ),
     }
 
