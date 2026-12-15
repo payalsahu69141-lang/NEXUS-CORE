@@ -27,7 +27,7 @@ jobs:
       - name: Prepare report directory
         run: |
           mkdir -p reports
-          printf "MetroPT-3 audit has not completed.\n" > reports/metropt3-audit.txt
+          printf "MetroPT-3 audit has not completed.\\n" > reports/metropt3-audit.txt
 
       - name: Download and safely extract official UCI dataset
         run: python scripts/download_metropt3.py
@@ -35,12 +35,14 @@ jobs:
       - name: Run structural integrity audit
         id: audit
         shell: bash
+        env:
+          AUDIT_TIMEZONE: ${{ inputs.timezone }}
         run: |
           set +e
-          python scripts/audit_metropt3.py \
-            --archive data/raw/metropt3/metropt3.zip \
-            --csv "data/raw/metropt3/MetroPT3(AirCompressor).csv" \
-            --timezone "${{ inputs.timezone }}" \
+          python scripts/audit_metropt3.py \\
+            --archive data/raw/metropt3/metropt3.zip \\
+            --csv "data/raw/metropt3/MetroPT3(AirCompressor).csv" \\
+            --timezone "$AUDIT_TIMEZONE" \\
             > reports/metropt3-audit.txt 2>&1
           status=$?
           cat reports/metropt3-audit.txt
