@@ -41,3 +41,25 @@ failure predictor. The CSV has not yet been downloaded and audited in this
 project; row count, cadence, timestamp uniqueness, gaps and value integrity
 remain unverified. No real dataset is bundled in Git, and this commit does
 not download data or start training.
+
+## Local integrity audit
+
+After downloading the official UCI ZIP and extracting
+`MetroPT3(AirCompressor).csv`, run:
+
+```bash
+python scripts/audit_metropt3.py --archive /path/to/metropt3.zip \
+  --csv "/path/to/MetroPT3(AirCompressor).csv" --timezone Europe/Lisbon
+```
+
+The script streams the CSV, reports archive and CSV SHA-256 digests, checks
+the expected row count, required columns, missing cells, finite numeric
+values, row-index ordering, timestamp ordering/duplicates, and the observed
+positive timestamp-interval distribution. The timezone is explicit because
+the source timestamps are naive local timestamps.
+
+A passing structural audit is necessary but not sufficient to set
+`verified=True`: a maintainer must also compare the archive digest against
+an independently trusted source record, confirm attribution/license, inspect
+the interval report and failure-event semantics, and approve the resulting
+time boundaries. The audit script does not train a model.
