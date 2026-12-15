@@ -10,7 +10,7 @@ HEADERS = ["index", "timestamp", *FEATURES]
 
 def write_rows(path, rows, headers=HEADERS):
     with path.open("w", newline="", encoding="utf-8") as stream:
-        writer = csv.DictWriter(stream, fieldnames=headers)
+        writer = csv.DictWriter(stream, fieldnames=headers, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(rows)
 
