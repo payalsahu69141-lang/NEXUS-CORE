@@ -26,7 +26,7 @@ FEATURE_UNITS = {
 class MetroPT3Manifest:
     row_id_column: str = "index"
     timestamp_column: str = "timestamp"
-    timezone_name: str = "Europe/Lisbon"
+    timezone_name: str
     verified: bool = False
 
     def __post_init__(self) -> None:
@@ -49,7 +49,7 @@ def iter_metropt3_observations(
         raise FileNotFoundError(path)
     zone = ZoneInfo(manifest.timezone_name)
     required = {manifest.row_id_column, manifest.timestamp_column, *FEATURE_UNITS}
-    seen_ids: set[str] = set()
+    previous_row_id: int | None = None
     previous_time: datetime | None = None
     with path.open("r", encoding="utf-8-sig", newline="") as stream:
         reader = csv.DictReader(stream)
@@ -60,9 +60,12 @@ def iter_metropt3_observations(
         for line_number, row in enumerate(reader, start=2):
             try:
                 record_id = row[manifest.row_id_column].strip()
-                if not record_id or record_id in seen_ids:
-                    raise ValueError(f"empty or duplicate row id: {record_id!r}")
-                seen_ids.add(record_id)
+                if not record_id:
+                    raise ValueError("row id is empty")
+                numeric_row_id = int(record_id)
+                if previous_row_id is not None and numeric_row_id <= previous_row_id:
+                    raise ValueError("row ids must be strictly increasing")
+                previous_row_id = numeric_row_id
                 parsed = datetime.fromisoformat(row[manifest.timestamp_column].strip())
                 if parsed.tzinfo is None:
                     parsed = parsed.replace(tzinfo=zone)
