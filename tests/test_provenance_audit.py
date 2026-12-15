@@ -35,6 +35,16 @@ def test_audit_verifies_hash_and_reports_source_uri_metadata():
     assert item.observed_after_collection is False
 
 
+def test_audit_verifies_hashes_with_non_utc_offsets():
+    record = _record(
+        collected_at="2026-12-15T10:00:00+05:30",
+        observed_at="2026-12-15T09:00:00+05:30",
+    )
+    report = audit_evidence_provenance([record])
+    assert report.verified_hash_count == 1
+    assert report.hash_mismatch_count == 0
+
+
 def test_audit_flags_hash_mismatch_without_mutating_record():
     record = _record()
     altered = replace(record, value="99.0")

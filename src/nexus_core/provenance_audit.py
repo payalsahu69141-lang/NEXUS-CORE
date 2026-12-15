@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 import hashlib
 import json
 from typing import Iterable
@@ -46,7 +46,7 @@ def _parse_timestamp(value: str) -> datetime:
     parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     if parsed.tzinfo is None or parsed.utcoffset() is None:
         raise ValueError("evidence timestamps must include a timezone")
-    return parsed.astimezone(timezone.utc)
+    return parsed
 
 
 def _expected_digest(record: EvidenceRecord) -> str:
