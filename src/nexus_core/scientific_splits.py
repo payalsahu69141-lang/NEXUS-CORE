@@ -69,12 +69,30 @@ def split_observations_chronologically(
     val_cut = datetime.fromisoformat(validation_end.replace("Z", "+00:00"))
     if train_cut.tzinfo is None or val_cut.tzinfo is None or train_cut >= val_cut:
         raise ValueError("split boundaries must be timezone-aware and increasing")
-    ordered = sorted(observations, key=lambda row: datetime.fromisoformat(row.timestamp.replace("Z", "+00:00")))
-    times = [datetime.fromisoformat(row.timestamp.replace("Z", "+00:00")) for row in ordered]
-    if len(set(times)) != len(times):
-        raise ValueError("duplicate timestamps; resolve duplicates before splitting")
-    if not ordered:
+    if not observations:
         raise ValueError("observations must not be empty")
+
+    # Timestamp uniqueness is a per-stream property, not a global one:
+    # independent sensors/entities may legitimately report at the same instant.
+    stream_times: dict[tuple[str, str, str], set[datetime]] = {}
+    parsed_rows = []
+    for row in observations:
+        ts = datetime.fromisoformat(row.timestamp.replace("Z", "+00:00"))
+        if ts.tzinfo is None:
+            raise ValueError("observation timestamps must be timezone-aware")
+        stream_key = (row.dataset_id, row.entity_id, row.episode_id)
+        seen = stream_times.setdefault(stream_key, set())
+        if ts in seen:
+            raise ValueError(
+                "duplicate timestamp within dataset/entity/episode stream; "
+                "resolve duplicates before splitting"
+            )
+        seen.add(ts)
+        parsed_rows.append((row, ts))
+
+    ordered_pairs = sorted(parsed_rows, key=lambda pair: pair[1])
+    ordered = [row for row, _ in ordered_pairs]
+    times = [ts for _, ts in ordered_pairs]
     return ChronologicalObservationSplits(
         tuple(row for row, ts in zip(ordered, times) if ts < train_cut),
         tuple(row for row, ts in zip(ordered, times) if train_cut <= ts < val_cut),
