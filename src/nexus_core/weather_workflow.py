@@ -19,6 +19,7 @@ from .open_meteo_adapter import parse_open_meteo_hourly
 from .open_meteo_client import fetch_open_meteo_archive
 from .weather_evidence_store import JsonlWeatherEvidenceStore
 from .weather_experiment import WeatherExperimentReport, run_weather_experiment
+from .weather_quality import WeatherSourceFreshness, assess_source_freshness
 from .weather_review_store import JsonlWeatherReviewStore
 
 
@@ -50,6 +51,25 @@ class PersistentWeatherWorkflow:
             known_evidence_ids=(item.evidence_id for item in records),
         )
         return store.read_all()
+
+    def assess_freshness(
+        self,
+        *,
+        source_updated_at: str,
+        fetched_at: str,
+        max_age_seconds: float,
+    ) -> WeatherSourceFreshness:
+        """Return a report-only freshness assessment for a source snapshot.
+
+        The caller must supply the actual data snapshot update time. Collection
+        time and observation time are not substitutes. This diagnostic does not
+        block imports, change review status, or establish source accuracy.
+        """
+        return assess_source_freshness(
+            source_updated_at,
+            fetched_at,
+            max_age_seconds=max_age_seconds,
+        )
 
     def import_records(self, records: Iterable[EvidenceRecord]) -> int:
         """Persist normalized records without changing their pending status."""

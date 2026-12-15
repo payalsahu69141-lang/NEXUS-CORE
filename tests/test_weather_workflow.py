@@ -81,6 +81,29 @@ def test_imported_evidence_is_never_automatically_accepted(tmp_path):
     assert workflow.reviews() == ()
 
 
+def test_workflow_freshness_assessment_is_report_only(tmp_path):
+    workflow = PersistentWeatherWorkflow(
+        tmp_path / "evidence.jsonl",
+        tmp_path / "reviews.jsonl",
+    )
+    workflow.import_open_meteo(
+        _open_meteo_payload(4),
+        source_uri=SOURCE_URI,
+        collected_at="2025-01-02T00:00:00+00:00",
+    )
+
+    result = workflow.assess_freshness(
+        source_updated_at="2025-01-01T23:30:00Z",
+        fetched_at="2025-01-02T00:00:00Z",
+        max_age_seconds=3600,
+    )
+
+    assert result.is_fresh is True
+    assert len(workflow.records()) == 4
+    assert len(workflow.pending_records()) == 4
+    assert workflow.reviews() == ()
+
+
 def test_workflow_rejects_review_for_unknown_evidence(tmp_path):
     workflow = PersistentWeatherWorkflow(
         tmp_path / "evidence.jsonl",
