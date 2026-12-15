@@ -1,18 +1,19 @@
-"""End-to-end, review-gated weather baseline experiment runner.
+"""End-to-end, provenance- and review-gated weather baseline experiment.
 
-This composes existing ingestion outputs, chronological dataset construction,
+This composes evidence integrity checks, chronological dataset construction,
 and the persistence baseline. It does not fetch data or train model weights.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 import hashlib
 import json
 from typing import Iterable, Sequence
 
 from .evidence_ingestion import EvidenceRecord, EvidenceReview
 from .weather_baseline import TemperaturePersistenceReport, evaluate_temperature_persistence
-from .weather_dataset import build_weather_dataset
+from .weather_dataset_gate import build_verified_weather_dataset
 
 
 @dataclass(frozen=True)
@@ -30,6 +31,8 @@ class WeatherExperimentReport:
     excluded_pending: int
     excluded_rejected: int
     excluded_unsupported: int
+    provenance_verified_hash_count: int
+    provenance_hash_mismatch_count: int
     baseline: TemperaturePersistenceReport
 
 
@@ -41,11 +44,11 @@ def run_weather_experiment(
     validation_fraction: float = 0.15,
     test_fraction: float = 0.15,
 ) -> WeatherExperimentReport:
-    """Build a reviewed chronological dataset and evaluate persistence on test.
+    """Build an integrity-checked reviewed dataset and evaluate persistence.
 
-    The fingerprint covers normalized evidence and the ordered review-event
-    history, plus split fractions. It identifies inputs; it does not certify
-    source authenticity or observation truth.
+    The fingerprint covers normalized evidence and review-event history, plus
+    split fractions. It identifies inputs; it does not certify source
+    authenticity or observation truth.
     """
     evidence = tuple(records)
     review_events = tuple(reviews)
@@ -85,18 +88,26 @@ def run_weather_experiment(
     canonical = json.dumps(manifest, sort_keys=True, separators=(",", ":"), allow_nan=False)
     fingerprint = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
-    dataset = build_weather_dataset(
+    verified = build_verified_weather_dataset(
         evidence,
         review_events,
         train_fraction=train_fraction,
         validation_fraction=validation_fraction,
         test_fraction=test_fraction,
     )
+    dataset = verified.dataset
     baseline = evaluate_temperature_persistence(dataset)
 
     latest: dict[str, EvidenceReview] = {}
     for event in review_events:
-        latest[event.evidence_id] = event
+        previous = latest.get(event.evidence_id)
+        event_time = datetime.fromisoformat(event.reviewed_at.replace("Z", "+00:00"))
+        previous_time = (
+            datetime.fromisoformat(previous.reviewed_at.replace("Z", "+00:00"))
+            if previous is not None else None
+        )
+        if previous_time is None or event_time > previous_time:
+            latest[event.evidence_id] = event
     accepted_count = sum(
         1 for item in evidence
         if latest.get(item.evidence_id) is not None
@@ -115,5 +126,7 @@ def run_weather_experiment(
         excluded_pending=dataset.excluded_pending,
         excluded_rejected=dataset.excluded_rejected,
         excluded_unsupported=dataset.excluded_unsupported,
+        provenance_verified_hash_count=verified.provenance.verified_hash_count,
+        provenance_hash_mismatch_count=verified.provenance.hash_mismatch_count,
         baseline=baseline,
     )

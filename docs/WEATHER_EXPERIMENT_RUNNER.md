@@ -1,27 +1,16 @@
-# Weather Experiment Runner v1
+# Weather Experiment Runner
 
-## Purpose
-The runner composes the existing evidence-review, chronological dataset, and
-persistence-baseline modules into one deterministic evaluation call.
+The weather experiment runner builds a chronological dataset and evaluates an
+untrained temperature-persistence baseline on its held-out test partition.
 
-## Workflow
-1. Receive normalized evidence records and human review events.
-2. Build chronological train/validation/test partitions using only accepted
-   evidence.
-3. Evaluate the untrained next-hour persistence baseline on test targets.
-4. Return split counts, review exclusions, baseline MAE/RMSE, and a SHA-256
-   experiment fingerprint.
+Before dataset construction it now uses the verified dataset gate:
+- every record's normalized SHA-256 content digest must match;
+- human review events are ordered by timezone-aware `reviewed_at`;
+- conflicting decisions at the same timestamp are rejected;
+- pending and rejected evidence is excluded by the dataset builder.
 
-## Fingerprint
-The fingerprint covers normalized evidence fields, ordered review events, and
-split fractions. It is an input-identity checksum, not proof that a source is
-authentic or that an observation is true.
+The report includes verified and mismatched digest counts. A matching digest
+does not authenticate the source or prove the observation is true.
 
-## Limitations
-- No network fetching or automatic human review.
-- No model training or weight updates.
-- The persistence baseline is not a learned predictor.
-- Meaningful real-world evaluation requires actual historical observations
-  and documented review decisions.
-- Open-Meteo archive data may be reanalysis/model-derived rather than
-  independent weather-station ground truth.
+This workflow evaluates a simple persistence baseline. It does not train
+NEXUS-CORE weights, fetch data, or promote a model.
