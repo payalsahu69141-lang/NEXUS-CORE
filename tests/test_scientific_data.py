@@ -63,3 +63,17 @@ def test_rejects_inconsistent_units_within_episode():
         assert "inconsistent unit" in str(exc)
     else:
         raise AssertionError("expected unit validation")
+
+
+
+def test_rejects_same_instant_with_different_timezone_offsets():
+    rows = [
+        record("a", "2026-01-01T00:00:00+00:00", 2.0),
+        record("b", "2026-01-01T01:00:00+01:00", 3.0),
+    ]
+    try:
+        build_scientific_transitions(rows, feature_names=("velocity",))
+    except ValueError as exc:
+        assert "duplicate timestamp" in str(exc)
+    else:
+        raise AssertionError("expected equivalent instants to be rejected")

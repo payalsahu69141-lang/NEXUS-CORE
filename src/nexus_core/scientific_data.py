@@ -104,7 +104,9 @@ def build_scientific_transitions(
         for previous, current in zip(records, records[1:]):
             if verified_only and (not previous.verified or not current.verified):
                 continue
-            if previous.timestamp == current.timestamp:
+            previous_time = datetime.fromisoformat(previous.timestamp.replace("Z", "+00:00"))
+            current_time = datetime.fromisoformat(current.timestamp.replace("Z", "+00:00"))
+            if previous_time == current_time:
                 raise ValueError(f"duplicate timestamp in episode {episode_id}")
             for feature in feature_names:
                 if previous.units.get(feature) != current.units.get(feature):
