@@ -101,3 +101,43 @@ def test_source_comparison_rejects_duplicate_instants_after_utc_conversion():
 def test_source_comparison_rejects_negative_tolerance():
     with pytest.raises(ValueError, match="cannot be negative"):
         compare_hourly_series({}, {}, tolerance=-0.1)
+
+
+from nexus_core.weather_quality import assess_source_freshness
+
+
+def test_freshness_accepts_recent_snapshot_with_timezone_normalization():
+    result = assess_source_freshness("2026-12-15T10:00:00+05:30", "2026-12-15T05:00:00Z", max_age_seconds=3600)
+    assert result.age_seconds == 1800
+    assert result.is_fresh is True
+    assert result.is_future_dated is False
+
+
+def test_freshness_flags_stale_snapshot():
+    result = assess_source_freshness("2026-12-14T00:00:00Z", "2026-12-15T00:00:00Z", max_age_seconds=3600)
+    assert result.age_seconds == 86400
+    assert result.is_fresh is False
+    assert result.is_future_dated is False
+
+
+def test_freshness_flags_source_timestamp_after_fetch_time():
+    result = assess_source_freshness("2026-12-15T01:00:00Z", "2026-12-15T00:00:00Z", max_age_seconds=3600)
+    assert result.is_fresh is False
+    assert result.is_future_dated is True
+    assert result.age_seconds == -3600
+
+
+@pytest.mark.parametrize("source_updated_at,fetched_at", [
+    ("2026-12-15T00:00:00", "2026-12-15T01:00:00Z"),
+    ("not-a-date", "2026-12-15T01:00:00Z"),
+    ("2026-12-15T00:00:00Z", "2026-12-15T01:00:00"),
+])
+def test_freshness_rejects_invalid_or_timezone_naive_timestamps(source_updated_at, fetched_at):
+    with pytest.raises(ValueError):
+        assess_source_freshness(source_updated_at, fetched_at, max_age_seconds=3600)
+
+
+@pytest.mark.parametrize("limit", [-1, float("nan"), float("inf"), True])
+def test_freshness_rejects_invalid_age_threshold(limit):
+    with pytest.raises(ValueError):
+        assess_source_freshness("2026-12-15T00:00:00Z", "2026-12-15T01:00:00Z", max_age_seconds=limit)

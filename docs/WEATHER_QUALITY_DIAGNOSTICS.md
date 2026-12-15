@@ -25,3 +25,25 @@ result = assess_weather_location(
 )
 print(result.distance_km, result.within_tolerance)
 ```
+
+
+## Source freshness gate v1
+
+Example:
+
+    from nexus_core.weather_quality import assess_source_freshness
+    result = assess_source_freshness(
+        source_updated_at="2026-12-15T04:30:00Z",
+        fetched_at="2026-12-15T05:00:00Z",
+        max_age_seconds=3600,
+    )
+
+The gate compares the data snapshot's own update timestamp with the fetch
+ timestamp. Do not substitute a catalogue-page update timestamp for the
+ snapshot timestamp. Negative age is flagged as future-dated; age above the
+ caller-selected threshold is stale. Both fail the freshness check.
+
+A passing result is only timestamp screening. It does not establish accuracy,
+ completeness, station provenance, source independence, or permission to train.
+ Human review and existing evidence acceptance remain required. No network
+ access or model training occurs.

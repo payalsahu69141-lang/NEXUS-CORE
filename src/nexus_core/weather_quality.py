@@ -146,3 +146,46 @@ def compare_hourly_series(
         within_tolerance_count=sum(value <= limit for value in differences),
         tolerance=limit,
     )
+
+
+@dataclass(frozen=True)
+class WeatherSourceFreshness:
+    """Timestamp freshness result; this does not validate the source's truth."""
+    source_updated_at: str
+    fetched_at: str
+    age_seconds: float
+    is_fresh: bool
+    is_future_dated: bool
+    max_age_seconds: float
+
+
+def _aware_timestamp(value: object, field: str) -> datetime:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{field} must be a non-empty timezone-aware ISO-8601 string")
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError(f"{field} must be a valid ISO-8601 timestamp") from exc
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise ValueError(f"{field} must include a timezone")
+    return parsed.astimezone(timezone.utc)
+
+
+def assess_source_freshness(source_updated_at: str, fetched_at: str, *, max_age_seconds: float) -> WeatherSourceFreshness:
+    """Flag stale/future source metadata relative to fetch time.
+
+    source_updated_at must describe the actual data snapshot, not a catalogue
+    listing timestamp. This check cannot establish data accuracy or suitability.
+    """
+    updated = _aware_timestamp(source_updated_at, "source_updated_at")
+    fetched = _aware_timestamp(fetched_at, "fetched_at")
+    limit = _finite_number(max_age_seconds, "max_age_seconds")
+    if limit < 0:
+        raise ValueError("max_age_seconds cannot be negative")
+    age = (fetched - updated).total_seconds()
+    future = age < 0
+    return WeatherSourceFreshness(
+        source_updated_at=updated.isoformat(), fetched_at=fetched.isoformat(),
+        age_seconds=age, is_fresh=(not future and age <= limit),
+        is_future_dated=future, max_age_seconds=limit,
+    )
