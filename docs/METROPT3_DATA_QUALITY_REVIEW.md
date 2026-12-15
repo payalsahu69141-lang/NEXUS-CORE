@@ -37,7 +37,7 @@ The audit counted 1,516,947 adjacent timestamp intervals:
 - Minimum interval: 8 seconds.
 - Maximum interval: 172,918 seconds.
 
-The UCI page itself is inconsistent: its dataset-information section says the data were logged at 1 Hz, while its additional-variable-information section describes 1,516,948 points at 0.1 Hz. The observed CSV cadence is predominantly around 10 seconds, with occasional longer gaps. Do not silently resolve this discrepancy by choosing one metadata statement.
+The current UCI page is internally inconsistent: its dataset-information section says the data were logged at 1 Hz, while its additional-variable-information section explicitly describes 1,516,948 points at 0.1 Hz. The page's headline instance count (1,516,948) matches the audited CSV, and the observed CSV cadence is predominantly around 10 seconds. Thus 0.1 Hz is the metadata statement most consistent with the distributed CSV, but the conflicting 1 Hz statement remains unresolved and must be disclosed. Do not silently rewrite source metadata or claim the conflict is authoritatively corrected.
 
 ## Uploaded Data Description PDF review
 
@@ -57,9 +57,11 @@ The user-provided `Data Description_Metro.pdf` (3 pages) was reviewed on 2026-12
 
 ### Unresolved count and cadence conflict
 
-The PDF's stated instance count (15,169,480) is ten times the audited CSV row count (1,516,948). The PDF's stated 1 Hz cadence also conflicts with the audited CSV's predominantly 10-second timestamp intervals. The UCI webpage contains a separate 1 Hz versus 0.1 Hz metadata inconsistency. These are documented source disagreements, not grounds to alter the CSV, synthesize rows, or infer a correction.
+The PDF's stated instance count (15,169,480) is ten times the audited CSV row count (1,516,948). The PDF's stated 1 Hz cadence also conflicts with the audited CSV's predominantly 10-second timestamp intervals. On the current UCI page, the headline instance count is 1,516,948 and the additional-variable-information section says 0.1 Hz, both consistent with the distributed CSV; a separate dataset-information paragraph still says 1 Hz. This makes 0.1 Hz the best-supported description of the CSV actually downloaded, but it does not explain why the PDF reports ten times as many instances. Treat the PDF's count as an unresolved documentation discrepancy; do not alter the CSV, synthesize rows, or infer that a missing full-resolution file exists.
 
-Before training, verify whether the PDF metadata refers to another export/version, whether the audited CSV is the intended dataset file, and what the authoritative sampling cadence is. Do not manufacture an explanation or scale the data to force a match.
+The UCI page links a 2021 IEEE introductory paper by Davari et al. about anomaly detection for the APU. A separate 2022 Scientific Data paper by Veloso et al. describes the broader MetroPT dataset collected in 2022, with 20 variables and 10,979,547 data points; it is not a direct specification for this 2020, 15-feature MetroPT-3 CSV. Do not use the 2022 paper's counts, sensor inventory, or collection period to reconcile MetroPT-3.
+
+Before training, keep the PDF-versus-CSV count discrepancy open, retain the official UCI CSV identity and checksums, and seek an authoritative clarification from the MetroPT-3 dataset creators or UCI if exact provenance of the PDF count is required. Do not manufacture an explanation or scale the data to force a match.
 
 ## Timestamp interpretation
 
@@ -70,7 +72,7 @@ The audit workflow interpreted timezone-naive source timestamps using `Europe/Li
 1. Preserve the raw archive and CSV outside Git; pin the SHA-256 values above in the local dataset manifest.
 2. Resolve the PDF-versus-CSV instance-count discrepancy and confirm the intended source file/version.
 3. Resolve timestamp timezone semantics for both sensor data and failure reports.
-4. Confirm the authoritative sampling cadence; do not assume 1 Hz or 0.1 Hz solely from conflicting metadata.
+4. Record 0.1 Hz as the cadence best supported for the downloaded CSV (official UCI additional-variable metadata plus observed timestamps), while preserving the page's conflicting 1 Hz statement as an open documentation issue. Do not upsample or invent missing observations.
 5. Keep chronological partitions; UCI recommends the first month for training and the remaining period for testing. Define a separate validation interval without random row splitting.
 6. Use gap-aware transition construction. The new `max_gap_seconds` option is deliberately configurable; do not set a production threshold until the nominal cadence and acceptable outage boundary are justified.
 7. Review feature units and digital-signal semantics against the source data description.
@@ -84,8 +86,9 @@ The audit workflow interpreted timezone-naive source timestamps using `Europe/Li
 - Dataset DOI: https://doi.org/10.24432/C5VW3R
 - User-provided `Data Description_Metro.pdf` (3 pages; reviewed 2026-12-16).
 - Davari et al. (2021), introductory paper linked from the UCI dataset page.
-- Veloso et al. (2022), *The MetroPT dataset for predictive maintenance*, Scientific Data 9, 764, DOI: 10.1038/s41597-022-01877-3.
+- Davari et al. (2021), *Predictive maintenance based on anomaly detection using deep learning for air production unit in the railway industry*, IEEE DSAA, DOI: 10.1109/DSAA53316.2021.9564181 (introductory paper linked by UCI).
+- Veloso et al. (2022), *The MetroPT dataset for predictive maintenance*, Scientific Data 9, 764, DOI: 10.1038/s41597-022-01877-3 (a distinct 2022 dataset release; not used to infer MetroPT-3 CSV metadata).
 
 ## Status
 
-Structural audit: passed. PDF reviewed. Instance-count discrepancy: unresolved. Sampling cadence: unresolved. Timestamp semantics: unresolved. Scientific admission: pending. Model training: not started.
+Structural audit: passed. PDF reviewed. CSV row count: corroborated by UCI headline metadata. PDF instance-count discrepancy: unresolved. CSV cadence: 0.1 Hz best-supported by UCI additional-variable metadata and observed timestamps; UCI page's separate 1 Hz statement remains contradictory. Timestamp semantics: unresolved. Scientific admission: pending. Model training: not started.
