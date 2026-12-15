@@ -1,3 +1,5 @@
+import pytest
+
 from nexus_core.scientific_data import ScientificObservation
 from nexus_core.scientific_splits import split_observations_chronologically, TrainOnlyStandardizer
 
@@ -68,18 +70,10 @@ def test_duplicate_timestamp_within_same_stream_is_rejected():
 
 
 def test_naive_observation_timestamp_is_rejected():
-    row = ScientificObservation(
-        dataset_id="d", record_id="naive", entity_id="sensor", episode_id="run",
-        domain="engineering", timestamp="2026-01-01T00:00:00",
-        features={"x": 1.0}, units={"x": "m"}, source="s",
-        license_id="CC-BY-4.0", verified=True,
-    )
-    try:
-        split_observations_chronologically(
-            [row], training_end="2026-01-02T00:00:00+00:00",
-            validation_end="2026-01-03T00:00:00+00:00",
+    with pytest.raises(ValueError, match="timestamp must include a timezone"):
+        ScientificObservation(
+            dataset_id="d", record_id="naive", entity_id="sensor", episode_id="run",
+            domain="engineering", timestamp="2026-01-01T00:00:00",
+            features={"x": 1.0}, units={"x": "m"}, source="s",
+            license_id="CC-BY-4.0", verified=True,
         )
-    except ValueError as exc:
-        assert "timezone-aware" in str(exc)
-    else:
-        raise AssertionError("expected naive timestamp rejection")
