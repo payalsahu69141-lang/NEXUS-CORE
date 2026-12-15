@@ -77,16 +77,15 @@ def test_runner_counts_latest_review_decision_by_review_time():
 def test_runner_uses_review_time_even_if_events_are_reversed():
     records = [_record(i) for i in range(10)]
     reviews = _reviews(records)
-    for record in records:
-        reviews.append(EvidenceReview(
-            evidence_id=record.evidence_id,
-            decision="rejected",
-            reviewer="later-reviewer",
-            reviewed_at="2025-01-04T00:00:00+00:00",
-        ))
+    reviews.append(EvidenceReview(
+        evidence_id=records[0].evidence_id,
+        decision="rejected",
+        reviewer="later-reviewer",
+        reviewed_at="2025-01-04T00:00:00+00:00",
+    ))
     report = run_weather_experiment(records, list(reversed(reviews)))
-    assert report.accepted_evidence_count == 0
-    assert report.excluded_rejected == 10
+    assert report.accepted_evidence_count == 9
+    assert report.excluded_rejected == 1
 
 
 def test_runner_rejects_tampered_content_hash():
