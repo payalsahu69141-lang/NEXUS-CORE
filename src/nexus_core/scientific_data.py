@@ -101,6 +101,8 @@ def build_scientific_transitions(
         raise ValueError("feature_names must be non-empty and unique")
     groups: dict[tuple[str, str, str, str], list[ScientificObservation]] = {}
     for item in observations:
+        if verified_only and not item.verified:
+            continue
         missing = set(feature_names) - set(item.features)
         if missing:
             raise ValueError(f"record {item.record_id} missing features: {sorted(missing)}")
@@ -111,10 +113,6 @@ def build_scientific_transitions(
     for (dataset_id, domain, entity_id, episode_id), records in sorted(groups.items()):
         records.sort(key=lambda item: datetime.fromisoformat(item.timestamp.replace("Z", "+00:00")))
         for previous, current in zip(records, records[1:]):
-            # Never bridge across an unverified observation: doing so would
-            # manufacture a transition between non-adjacent measurements.
-            if verified_only and (not previous.verified or not current.verified):
-                continue
             if previous.timestamp == current.timestamp:
                 raise ValueError(f"duplicate timestamp in episode {episode_id}")
             if previous.units != current.units:
