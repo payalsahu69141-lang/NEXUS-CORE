@@ -36,7 +36,7 @@ jobs:
         id: audit
         shell: bash
         env:
-          AUDIT_TIMEZONE: \${{ inputs.timezone }}
+          AUDIT_TIMEZONE: ${{ inputs.timezone }}
         run: |
           set +e
           python scripts/audit_metropt3.py \
