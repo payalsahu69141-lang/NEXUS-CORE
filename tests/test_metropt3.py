@@ -37,7 +37,7 @@ def test_streams_metropt3_rows_when_optional_index_column_is_absent(tmp_path):
     path = tmp_path / "metro-no-index.csv"
     headers = ["timestamp", *FEATURE_UNITS]
     values = ["2020-02-01 00:00:00", *["1.0"] * len(FEATURE_UNITS)]
-    path.write_text(",".join(headers) + "\\n" + ",".join(values) + "\\n", encoding="utf-8")
+    path.write_text(",".join(headers) + "\n" + ",".join(values) + "\n", encoding="utf-8")
     rows = list(iter_metropt3_observations(
         path, manifest=MetroPT3Manifest(timezone_name="Europe/Lisbon")
     ))
