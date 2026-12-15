@@ -1,7 +1,9 @@
 """Paired multi-family benchmark for ordered-history sequence models.
 
-Each model is trained independently within each task family. This is a
-cross-family robustness benchmark, not cross-family weight transfer.
+Validation metrics are the primary descriptive comparison. Held-out test
+metrics remain separately reported and must not drive model selection.
+Each model is trained independently within each task family; this is not
+cross-family weight transfer.
 """
 from __future__ import annotations
 
@@ -24,6 +26,10 @@ class MultiTaskFamilyResult:
     recurrent_test_mse: float
     mean_test_mse_difference: float
     recurrent_wins: int
+    mean_memory_validation_mse: float
+    recurrent_validation_mse: float
+    mean_validation_mse_difference: float
+    recurrent_validation_wins: int
 
 
 @dataclass(frozen=True)
@@ -34,6 +40,9 @@ class MultiTaskBenchmarkReport:
     aggregate_mean_test_mse_difference: float
     aggregate_recurrent_wins: int
     aggregate_recurrent_win_rate: float
+    aggregate_mean_validation_mse_difference: float
+    aggregate_recurrent_validation_wins: int
+    aggregate_recurrent_validation_win_rate: float
 
 
 def run_multi_task_benchmark(
@@ -51,9 +60,9 @@ def run_multi_task_benchmark(
 ) -> MultiTaskBenchmarkReport:
     """Compare mean-memory and GRU models across two synthetic task families.
 
-    The delayed-order and variable-token datasets use separate deterministic
-    data seeds. For every family and model seed, both architectures receive
-    the same family-specific train/validation/test episodes.
+    Validation differences/wins are the primary comparison. Test differences
+    are retained as a separate held-out descriptive result; do not use repeated
+    test comparisons to tune settings or choose a model.
     """
     seed_values = tuple(seeds)
     if not seed_values:
@@ -88,11 +97,15 @@ def run_multi_task_benchmark(
         ("variable_token", variable, run_sequence_transfer_experiment),
     )
     summaries = []
-    all_differences = []
+    all_test_differences = []
+    all_validation_differences = []
     for family_name, data, runner in families:
-        differences = []
-        baseline_scores = []
-        recurrent_scores = []
+        test_differences = []
+        validation_differences = []
+        baseline_test_scores = []
+        recurrent_test_scores = []
+        baseline_validation_scores = []
+        recurrent_validation_scores = []
         for seed in seed_values:
             report = runner(
                 data,
@@ -103,33 +116,56 @@ def run_multi_task_benchmark(
                 hidden_dim=hidden_dim,
                 device=device,
             )
-            difference = report.test_mse_difference
-            baseline_score = report.mean_memory_test_final_mse
-            recurrent_score = report.recurrent_test_final_mse
-            if not all(math.isfinite(value) and value >= 0
-                       for value in (baseline_score, recurrent_score)):
-                raise ValueError("benchmark produced invalid test metrics")
-            if not math.isfinite(difference):
-                raise ValueError("benchmark produced a non-finite comparison")
-            differences.append(difference)
-            baseline_scores.append(baseline_score)
-            recurrent_scores.append(recurrent_score)
-        all_differences.extend(differences)
+            test_difference = report.test_mse_difference
+            validation_difference = (
+                report.recurrent_validation_final_mse
+                - report.mean_memory_validation_final_mse
+            )
+            baseline_test = report.mean_memory_test_final_mse
+            recurrent_test = report.recurrent_test_final_mse
+            baseline_validation = report.mean_memory_validation_final_mse
+            recurrent_validation = report.recurrent_validation_final_mse
+            metrics = (
+                baseline_test, recurrent_test,
+                baseline_validation, recurrent_validation,
+                test_difference, validation_difference,
+            )
+            if not all(math.isfinite(value) and (index >= 4 or value >= 0)
+                       for index, value in enumerate(metrics)):
+                raise ValueError("benchmark produced invalid metrics")
+
+            test_differences.append(test_difference)
+            validation_differences.append(validation_difference)
+            baseline_test_scores.append(baseline_test)
+            recurrent_test_scores.append(recurrent_test)
+            baseline_validation_scores.append(baseline_validation)
+            recurrent_validation_scores.append(recurrent_validation)
+
+        all_test_differences.extend(test_differences)
+        all_validation_differences.extend(validation_differences)
         summaries.append(MultiTaskFamilyResult(
             family=family_name,
-            run_count=len(differences),
-            mean_memory_test_mse=statistics.fmean(baseline_scores),
-            recurrent_test_mse=statistics.fmean(recurrent_scores),
-            mean_test_mse_difference=statistics.fmean(differences),
-            recurrent_wins=sum(value < 0 for value in differences),
+            run_count=len(test_differences),
+            mean_memory_test_mse=statistics.fmean(baseline_test_scores),
+            recurrent_test_mse=statistics.fmean(recurrent_test_scores),
+            mean_test_mse_difference=statistics.fmean(test_differences),
+            recurrent_wins=sum(value < 0 for value in test_differences),
+            mean_memory_validation_mse=statistics.fmean(baseline_validation_scores),
+            recurrent_validation_mse=statistics.fmean(recurrent_validation_scores),
+            mean_validation_mse_difference=statistics.fmean(validation_differences),
+            recurrent_validation_wins=sum(value < 0 for value in validation_differences),
         ))
 
-    wins = sum(value < 0 for value in all_differences)
+    test_wins = sum(value < 0 for value in all_test_differences)
+    validation_wins = sum(value < 0 for value in all_validation_differences)
     return MultiTaskBenchmarkReport(
         family_results=tuple(summaries),
         seeds=seed_values,
-        total_runs=len(all_differences),
-        aggregate_mean_test_mse_difference=statistics.fmean(all_differences),
-        aggregate_recurrent_wins=wins,
-        aggregate_recurrent_win_rate=wins / len(all_differences),
+        total_runs=len(all_test_differences),
+        aggregate_mean_test_mse_difference=statistics.fmean(all_test_differences),
+        aggregate_recurrent_wins=test_wins,
+        aggregate_recurrent_win_rate=test_wins / len(all_test_differences),
+        aggregate_mean_validation_mse_difference=statistics.fmean(all_validation_differences),
+        aggregate_recurrent_validation_wins=validation_wins,
+        aggregate_recurrent_validation_win_rate=validation_wins / len(all_validation_differences),
     )

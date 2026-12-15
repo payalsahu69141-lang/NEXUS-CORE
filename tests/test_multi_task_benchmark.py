@@ -22,8 +22,14 @@ def test_multi_task_benchmark_reports_both_families_and_paired_runs():
     assert report.total_runs == 4
     assert all(item.run_count == 2 for item in report.family_results)
     assert all(item.recurrent_wins in (0, 1, 2) for item in report.family_results)
+    assert all(item.recurrent_validation_wins in (0, 1, 2) for item in report.family_results)
     assert math.isfinite(report.aggregate_mean_test_mse_difference)
+    assert math.isfinite(report.aggregate_mean_validation_mse_difference)
     assert 0 <= report.aggregate_recurrent_win_rate <= 1
+    assert 0 <= report.aggregate_recurrent_validation_win_rate <= 1
+    for family in report.family_results:
+        assert family.mean_memory_validation_mse >= 0
+        assert family.recurrent_validation_mse >= 0
 
 
 def test_multi_task_benchmark_rejects_duplicate_or_empty_seeds():
