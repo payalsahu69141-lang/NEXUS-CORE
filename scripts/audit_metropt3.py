@@ -6,7 +6,6 @@ import csv
 import hashlib
 import json
 import math
-import statistics
 import zipfile
 from collections import Counter
 from datetime import datetime
@@ -30,7 +29,9 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def audit_csv(path: Path, timezone_name: str) -> dict:
+def audit_csv(
+    path: Path, timezone_name: str, *, expected_rows: int = EXPECTED_ROWS
+) -> dict:
     zone = ZoneInfo(timezone_name)
     required = {"index", "timestamp", *FEATURES}
     deltas: Counter[float] = Counter()
@@ -54,10 +55,13 @@ def audit_csv(path: Path, timezone_name: str) -> dict:
         missing_columns = sorted(required - headers)
         if missing_columns:
             raise ValueError(f"missing required columns: {missing_columns}")
-        for line_number, row in enumerate(reader, start=2):
+        for row in reader:
             rows += 1
             if any(row.get(name) is None or not row[name].strip() for name in required):
                 missing_cells += 1
+                # Do not infer continuity across a row that failed validation.
+                previous_id = None
+                previous_time = None
                 continue
             try:
                 row_id = int(row["index"])
@@ -71,6 +75,9 @@ def audit_csv(path: Path, timezone_name: str) -> dict:
                     raise ValueError("non-finite sensor value")
             except (TypeError, ValueError) as exc:
                 invalid_numeric += 1
+                # Do not infer continuity across a row that failed validation.
+                previous_id = None
+                previous_time = None
                 continue
 
             if previous_id is not None:
@@ -99,9 +106,9 @@ def audit_csv(path: Path, timezone_name: str) -> dict:
         "csv_size_bytes": path.stat().st_size,
         "csv_sha256": sha256_file(path),
         "rows_observed": rows,
-        "expected_rows": EXPECTED_ROWS,
-        "row_count_matches_metadata": rows == EXPECTED_ROWS,
-        "missing_columns": [],
+        "expected_rows": expected_rows,
+        "row_count_matches_metadata": rows == expected_rows,
+        "missing_columns": missing_columns,
         "rows_with_missing_cells": missing_cells,
         "rows_with_invalid_values": invalid_numeric,
         "duplicate_ids": duplicate_ids,
@@ -115,7 +122,7 @@ def audit_csv(path: Path, timezone_name: str) -> dict:
         "max_positive_interval_seconds": max_delta,
         "timezone_interpretation": timezone_name,
         "audit_passed": (
-            rows == EXPECTED_ROWS and missing_cells == 0 and invalid_numeric == 0
+            rows == expected_rows and missing_cells == 0 and invalid_numeric == 0
             and duplicate_ids == 0 and non_increasing_ids == 0
             and duplicate_timestamps == 0 and out_of_order_timestamps == 0
         ),
