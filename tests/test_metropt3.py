@@ -24,3 +24,10 @@ def test_rejects_out_of_order_timestamps(tmp_path):
     next(iterator)
     with pytest.raises(ValueError, match="not chronological"):
         next(iterator)
+
+
+def test_requires_explicit_timezone_manifest(tmp_path):
+    path = tmp_path / "empty.csv"
+    path.write_text("", encoding="utf-8")
+    with pytest.raises(ValueError, match="explicit MetroPT3Manifest"):
+        next(iter_metropt3_observations(path))

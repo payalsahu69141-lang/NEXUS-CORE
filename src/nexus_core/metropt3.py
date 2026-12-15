@@ -24,9 +24,9 @@ FEATURE_UNITS = {
 
 @dataclass(frozen=True)
 class MetroPT3Manifest:
+    timezone_name: str
     row_id_column: str = "index"
     timestamp_column: str = "timestamp"
-    timezone_name: str
     verified: bool = False
 
     def __post_init__(self) -> None:
@@ -37,13 +37,15 @@ class MetroPT3Manifest:
 
 
 def iter_metropt3_observations(
-    csv_path: str | Path, *, manifest: MetroPT3Manifest = MetroPT3Manifest(),
+    csv_path: str | Path, *, manifest: MetroPT3Manifest | None = None,
 ) -> Iterator[ScientificObservation]:
     """Stream rows; never loads the 200+ MB source file into memory.
 
     Set verified=True only after independently checking the downloaded
     archive digest, source attribution/license, and CSV integrity.
     """
+    if manifest is None:
+        raise ValueError("an explicit MetroPT3Manifest with timezone_name is required")
     path = Path(csv_path)
     if not path.is_file():
         raise FileNotFoundError(path)
