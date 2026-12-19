@@ -77,3 +77,31 @@ def test_rejects_same_instant_with_different_timezone_offsets():
         assert "duplicate timestamp" in str(exc)
     else:
         raise AssertionError("expected equivalent instants to be rejected")
+
+
+def test_gap_aware_transitions_skip_outage_boundaries():
+    rows = [
+        record("a", "2026-01-01T00:00:00+00:00", 1.0),
+        record("b", "2026-01-01T00:00:10+00:00", 2.0),
+        record("c", "2026-01-01T01:00:00+00:00", 3.0),
+        record("d", "2026-01-01T01:00:10+00:00", 4.0),
+    ]
+    transitions = build_scientific_transitions(
+        rows, feature_names=("velocity",), max_gap_seconds=30.0
+    )
+    assert len(transitions) == 2
+    assert transitions[0].previous_state == (1.0,)
+    assert transitions[0].observed_next_state == (2.0,)
+    assert transitions[1].previous_state == (3.0,)
+    assert transitions[1].observed_next_state == (4.0,)
+
+
+def test_gap_aware_transition_threshold_must_be_positive_and_finite():
+    import pytest
+    for threshold in (0.0, -1.0, float("inf"), float("nan")):
+        with pytest.raises(ValueError, match="max_gap_seconds"):
+            build_scientific_transitions(
+                [record("a", "2026-01-01T00:00:00+00:00", 1.0)],
+                feature_names=("velocity",),
+                max_gap_seconds=threshold,
+            )

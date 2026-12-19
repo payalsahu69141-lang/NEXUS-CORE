@@ -50,7 +50,7 @@ def iter_metropt3_observations(
     if not path.is_file():
         raise FileNotFoundError(path)
     zone = ZoneInfo(manifest.timezone_name)
-    required = {manifest.row_id_column, manifest.timestamp_column, *FEATURE_UNITS}
+    required = {manifest.timestamp_column, *FEATURE_UNITS}
     previous_row_id: int | None = None
     previous_time: datetime | None = None
     with path.open("r", encoding="utf-8-sig", newline="") as stream:
@@ -59,15 +59,21 @@ def iter_metropt3_observations(
         missing = required - headers
         if missing:
             raise ValueError(f"MetroPT-3 CSV missing columns: {sorted(missing)}")
+        has_row_id = manifest.row_id_column in headers
         for line_number, row in enumerate(reader, start=2):
             try:
-                record_id = row[manifest.row_id_column].strip()
-                if not record_id:
-                    raise ValueError("row id is empty")
-                numeric_row_id = int(record_id)
-                if previous_row_id is not None and numeric_row_id <= previous_row_id:
-                    raise ValueError("row ids must be strictly increasing")
-                previous_row_id = numeric_row_id
+                if has_row_id:
+                    record_id = row[manifest.row_id_column].strip()
+                    if not record_id:
+                        raise ValueError("row id is empty")
+                    numeric_row_id = int(record_id)
+                    if previous_row_id is not None and numeric_row_id <= previous_row_id:
+                        raise ValueError("row ids must be strictly increasing")
+                    previous_row_id = numeric_row_id
+                else:
+                    # The published CSV may omit its optional index column.
+                    # Use the physical data-row number as a stable local ID.
+                    record_id = f"row-{line_number - 1}"
                 parsed = datetime.fromisoformat(row[manifest.timestamp_column].strip())
                 if parsed.tzinfo is None:
                     parsed = parsed.replace(tzinfo=zone)

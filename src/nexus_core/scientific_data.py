@@ -82,6 +82,7 @@ def build_scientific_transitions(
     *,
     feature_names: tuple[str, ...],
     verified_only: bool = True,
+    max_gap_seconds: float | None = None,
 ) -> list[ScientificTransition]:
     """Build adjacent transitions within dataset/domain/entity/episode groups.
 
@@ -90,6 +91,10 @@ def build_scientific_transitions(
     """
     if not feature_names or len(set(feature_names)) != len(feature_names):
         raise ValueError("feature_names must be non-empty and unique")
+    if max_gap_seconds is not None and (
+        not math.isfinite(max_gap_seconds) or max_gap_seconds <= 0
+    ):
+        raise ValueError("max_gap_seconds must be finite and positive")
     groups: dict[tuple[str, str, str, str], list[ScientificObservation]] = {}
     for item in observations:
         missing = set(feature_names) - set(item.features)
@@ -108,6 +113,12 @@ def build_scientific_transitions(
             current_time = datetime.fromisoformat(current.timestamp.replace("Z", "+00:00"))
             if previous_time == current_time:
                 raise ValueError(f"duplicate timestamp in episode {episode_id}")
+            if (
+                max_gap_seconds is not None
+                and (current_time - previous_time).total_seconds() > max_gap_seconds
+            ):
+                # A long outage is a sequence boundary, not an ordinary transition.
+                continue
             for feature in feature_names:
                 if previous.units.get(feature) != current.units.get(feature):
                     raise ValueError(f"inconsistent unit for feature {feature!r}")
