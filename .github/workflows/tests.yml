@@ -19,6 +19,6 @@ jobs:
           python-version: "3.11"
           cache: pip
       - name: Install project and test dependencies
-        run: python -m pip install -e ".[training,dev]"
+        run: python -m pip install -e ".[training,dev,vision]"
       - name: Run test suite
         run: python -m pytest -q
